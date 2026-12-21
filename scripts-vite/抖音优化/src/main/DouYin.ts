@@ -9,7 +9,6 @@ import { DouYinHook } from "../hook/DouYinHook";
 import { DouYinBlock } from "./block-frame/DouYinBlock";
 import { DouYinChannel } from "./channel/DouYinChannel";
 import blockCSS from "./css/block.css?raw";
-import { DouYinGestureBackClearHash } from "./DouYinGestureBackConfig";
 import { DouYinRedirect } from "./DouYinRedirect";
 import { DouYinFollow } from "./follow/DouYinFollow";
 import { DouYinHot } from "./hot/DouYinHot";
@@ -36,7 +35,6 @@ export const DouYin = {
     Panel.onceExec("dy-global-block-css", () => {
       return this.removeAds();
     });
-    DouYinGestureBackClearHash();
     DouYinVideoFilter.init();
     DouYinNetWorkHook.init();
     DouYinRedirect.init();
@@ -47,9 +45,6 @@ export const DouYin = {
     });
     Panel.execMenuOnce("disguiseLogin", () => {
       return DouYinAccount.disguiseLogin();
-    });
-    Panel.execMenuOnce("dy-initialScale", () => {
-      return this.initialScale();
     });
     Panel.execMenu("dy-apple-removeMetaAppleItunesApp", () => {
       this.removeMetaAppleItunesApp();
@@ -146,25 +141,6 @@ export const DouYin = {
       DOMUtils.remove($el);
     });
     return [addStyle(blockCSS)];
-  },
-  /**
-   * 固定meta viewport缩放倍率为1
-   */
-  async initialScale() {
-    log.info("设置<meta>的viewport固定缩放倍率为1并移除页面原有的<meta>");
-    await DOMUtils.onReady();
-    const $meta = DOMUtils.createElement(
-      "meta",
-      {},
-      {
-        name: "viewport",
-        content: "width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover",
-      }
-    );
-    DOMUtils.remove("meta[name='viewport']");
-    await DOMUtils.waitNode("head");
-    document.head.appendChild($meta);
-    return $meta;
   },
   /**
    * 移除<meta>标签name="apple-itunes-app"
