@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         抖音优化
 // @namespace    https://github.com/G1oow/Douyin-optimization
-// @version      2026.12.21.15
+// @version      2026.12.21.16
 // @author       WhiteSevs
 // @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（默认最高画质、支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、自定义视频和评论区背景色、收藏音乐下载等
 // @license      GPL-3.0-only
@@ -9910,9 +9910,80 @@
       };
     },
   };
+  var DouYinQualityPresetByClarity = {
+    20: {
+      gearClarity: "20",
+      qualityType: 72,
+      gearName: "超清 4K",
+      gearType: -2,
+    },
+    10: {
+      gearClarity: "10",
+      qualityType: 7,
+      gearName: "超清 2K",
+      gearType: -1,
+    },
+    5: {
+      gearClarity: "5",
+      qualityType: 1,
+      gearName: "高清 1080P",
+      gearType: 1,
+    },
+    4: {
+      gearClarity: "4",
+      qualityType: 10,
+      gearName: "高清 720P",
+      gearType: 2,
+    },
+    3: {
+      gearClarity: "3",
+      qualityType: 20,
+      gearName: "标清 540P",
+      gearType: 3,
+    },
+    2: {
+      gearClarity: "2",
+      qualityType: 21,
+      gearName: "极速",
+      gearType: 4,
+    },
+  };
+  var DouYinClarityRealMap = {
+    2: [
+      "adapt_lower_540_2",
+      "adapt_lowest_540_2",
+      "adapt_lower_540_1",
+      "adapt_lowest_540_1",
+      "lower_540_0",
+      "normal_480_0",
+      "normal_360_0",
+      "adapt_low_540_0",
+      "low_480_0",
+      "low_360_0",
+    ],
+    3: [
+      "adapt_540_2",
+      "adapt_540_1",
+      "normal_540_0",
+      "adapt_lower_540_2",
+      "adapt_lowest_540_2",
+      "adapt_lower_540_1",
+      "adapt_lowest_540_1",
+      "lower_540_0",
+      "normal_480_0",
+      "normal_360_0",
+      "low_540_0",
+    ],
+    4: ["adapt_lowest_720_2", "adapt_lowest_720_1", "normal_720_0", "low_720_0"],
+    5: ["adapt_lowest_1080_1", "normal_1440_0", "normal_1080_0"],
+    10: ["adapt_lowest_1440_1", "adapt_lower_1440_1"],
+    20: ["adapt_lowest_4_1", "adapt_lower_4_1"],
+    30: ["adapt_lowest_hdr_4_1"],
+  };
   var DouYinQualityLock = {
     key: "MANUAL_SWITCH",
-    preset: null,
+    targetPreset: null,
+    effectivePreset: null,
     storageProto: null,
     sessionStorageRef: null,
     originalMethods: null,
@@ -9938,14 +10009,44 @@
         return null;
       }
     },
+    resolvePreset(data) {
+      const targetPreset = this.targetPreset;
+      const clarityReal = data?.["clarityReal"];
+      if (!Array.isArray(clarityReal) || clarityReal.length === 0) return targetPreset;
+      const gearNameList = clarityReal.filter((item) => typeof item === "string");
+      if (gearNameList.length === 0) return targetPreset;
+      const isAvailable = (gearClarity) => {
+        const gearNamePatternList = DouYinClarityRealMap[gearClarity];
+        if (!gearNamePatternList) return false;
+        return gearNameList.some((gearName) => gearNamePatternList.includes(gearName));
+      };
+      if (isAvailable(targetPreset.gearClarity)) return targetPreset;
+      const availableClarityList = Object.keys(DouYinQualityPresetByClarity).filter((gearClarity) =>
+        isAvailable(gearClarity)
+      );
+      if (availableClarityList.length === 0) return targetPreset;
+      const targetClarity = Number(targetPreset.gearClarity);
+      const lowerClarityList = availableClarityList
+        .filter((gearClarity) => Number(gearClarity) < targetClarity)
+        .sort((left, right) => Number(right) - Number(left));
+      if (lowerClarityList.length > 0) return DouYinQualityPresetByClarity[lowerClarityList[0]];
+      const upperClarityList = availableClarityList
+        .filter((gearClarity) => Number(gearClarity) > targetClarity)
+        .sort((left, right) => Number(left) - Number(right));
+      if (upperClarityList.length > 0) return DouYinQualityPresetByClarity[upperClarityList[0]];
+      return targetPreset;
+    },
     write() {
-      if (!this.preset) return;
+      if (!this.targetPreset) return;
       const $storage = this.sessionStorageRef ?? this.getStorage();
       if (!$storage) return;
       try {
+        const stored = this.readStored();
+        const effectivePreset = this.resolvePreset(stored);
+        this.effectivePreset = effectivePreset;
         const payload = JSON.stringify({
-          ...(this.readStored() ?? {}),
-          ...this.preset,
+          ...(stored ?? {}),
+          ...effectivePreset,
           done: 1,
         });
         const originals = this.originalMethods;
@@ -9954,22 +10055,36 @@
       } catch {}
     },
     mergePreset(value) {
-      if (!this.preset) return value;
+      if (!this.targetPreset) return value;
       let data = {};
       try {
         const parsed = value ? JSON.parse(value) : null;
         if (parsed && typeof parsed === "object") data = parsed;
       } catch {}
+      const stored = this.readStored();
       const gearClarity = data["gearClarity"];
-      if (typeof gearClarity === "string" && gearClarity !== "") return value;
+      if (
+        !(
+          typeof gearClarity !== "string" ||
+          gearClarity === "" ||
+          gearClarity === this.targetPreset.gearClarity ||
+          gearClarity === this.effectivePreset?.gearClarity
+        )
+      )
+        return value;
+      const clarityDataSource = Array.isArray(data["clarityReal"]) ? data : stored;
+      const effectivePreset = this.resolvePreset(clarityDataSource);
+      this.effectivePreset = effectivePreset;
+      const mergedData = Object.keys(data).length > 0 ? data : (stored ?? {});
       return JSON.stringify({
-        ...data,
-        ...this.preset,
+        ...mergedData,
+        ...effectivePreset,
         done: 1,
       });
     },
     install(preset) {
-      this.preset = preset;
+      this.targetPreset = preset;
+      this.effectivePreset = null;
       this.sessionStorageRef = this.getStorage();
       this.write();
       try {
@@ -10050,15 +10165,21 @@
       this.patchedMethods = null;
     },
     uninstall(preset) {
-      if (this.preset !== preset) return;
-      this.preset = null;
+      if (this.targetPreset !== preset) return;
+      const effectivePreset = this.effectivePreset;
+      this.targetPreset = null;
+      this.effectivePreset = null;
       this.restoreHook();
       const $storage = this.sessionStorageRef ?? this.getStorage();
       if (!$storage) return;
       try {
         const current = this.readStored();
-        if (current && current["gearClarity"] === preset.gearClarity && current["gearType"] === preset.gearType)
-          $storage.removeItem(this.key);
+        const isApplied = [preset, effectivePreset]
+          .filter((item) => item != null)
+          .some(
+            (item) => current && current["gearClarity"] === item.gearClarity && current["gearType"] === item.gearType
+          );
+        if (current && isApplied) $storage.removeItem(this.key);
       } catch {}
     },
   };
@@ -10302,54 +10423,19 @@
     chooseQuality(mode) {
       const qualityMode = Number(mode);
       const preset = {
-        [-3]: {
-          gearClarity: "20",
-          qualityType: 72,
-          gearName: "超清 4K",
-          gearType: -2,
-        },
-        [-2]: {
-          gearClarity: "20",
-          qualityType: 72,
-          gearName: "超清 4K",
-          gearType: -2,
-        },
-        [-1]: {
-          gearClarity: "10",
-          qualityType: 7,
-          gearName: "超清 2K",
-          gearType: -1,
-        },
+        [-3]: DouYinQualityPresetByClarity["20"],
+        [-2]: DouYinQualityPresetByClarity["20"],
+        [-1]: DouYinQualityPresetByClarity["10"],
         [0]: {
           gearClarity: "0",
           qualityType: 0,
           gearName: "智能",
           gearType: 0,
         },
-        [1]: {
-          gearClarity: "5",
-          qualityType: 1,
-          gearName: "高清 1080P",
-          gearType: 1,
-        },
-        [2]: {
-          gearClarity: "4",
-          qualityType: 10,
-          gearName: "高清 720P",
-          gearType: 2,
-        },
-        [3]: {
-          gearClarity: "3",
-          qualityType: 20,
-          gearName: "标清 540P",
-          gearType: 3,
-        },
-        [4]: {
-          gearClarity: "2",
-          qualityType: 21,
-          gearName: "极速",
-          gearType: 4,
-        },
+        [1]: DouYinQualityPresetByClarity["5"],
+        [2]: DouYinQualityPresetByClarity["4"],
+        [3]: DouYinQualityPresetByClarity["3"],
+        [4]: DouYinQualityPresetByClarity["2"],
       }[qualityMode];
       if (!preset) return;
       DouYinQualityLock.install(preset);
