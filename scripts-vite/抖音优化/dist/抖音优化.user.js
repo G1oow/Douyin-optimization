@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         抖音优化
 // @namespace    https://github.com/G1oow/Douyin-optimization
-// @version      2026.12.21.16
+// @version      1.2.0
 // @author       WhiteSevs
 // @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（默认最高画质、支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、自定义视频和评论区背景色、收藏音乐下载等
 // @license      GPL-3.0-only
@@ -16778,6 +16778,9 @@
     return match ? match[1] : "";
   }
   function compareVersion(versionA, versionB) {
+    const isLegacyDateVersion = (version) => /^20\d{2}\.\d{1,2}\.\d{1,2}(\.\d{1,2})?$/.test(version);
+    const legacyA = isLegacyDateVersion(versionA);
+    if (legacyA !== isLegacyDateVersion(versionB)) return legacyA ? -1 : 1;
     const versionAList = versionA.split(".").map((it) => Number.parseInt(it, 10) || 0);
     const versionBList = versionB.split(".").map((it) => Number.parseInt(it, 10) || 0);
     const maxLength = Math.max(versionAList.length, versionBList.length);
