@@ -11,6 +11,8 @@ import { PanelFollowrConfig } from "./setting/view/follow";
 import { PanelHotConfig } from "./setting/view/hot";
 import { PanelChatConfig } from "./setting/view/chat";
 import { ApiConfig } from "./api/ApiConfig";
+import { ScriptUpdate } from "@/utils/ScriptUpdate";
+import { PanelMenu } from "@components/setting/panel-menu";
 
 PanelContent.addContentConfig([
   PanelGeneralConfig,
@@ -23,6 +25,18 @@ PanelContent.addContentConfig([
   PanelChatConfig,
   PanelHotConfig,
 ]);
+PanelMenu.addMenuOption({
+  key: "dy-check-update",
+  text: "🔄 检查更新",
+  autoReload: false,
+  isStoreValue: false,
+  showText(text) {
+    return text;
+  },
+  callback: async () => {
+    await ScriptUpdate.checkUpdate();
+  },
+});
 Panel.init();
 DouYin.init();
 ApiConfig;
