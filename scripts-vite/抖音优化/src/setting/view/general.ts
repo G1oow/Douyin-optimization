@@ -1,5 +1,6 @@
 import { DOMUtils, log, utils } from "@/env";
 import { DouYinShortCut } from "@/main/DouYinShortCut";
+import { ScriptUpdate } from "@/utils/ScriptUpdate";
 import { UIDialogCode } from "@components/setting/components/ui-dialog-code";
 import { UIOwn } from "@components/setting/components/ui-own";
 import { UISelect } from "@components/setting/components/ui-select";
@@ -171,6 +172,9 @@ export const PanelGeneralConfig: PopsPanelContentConfig = {
           } else {
             Qmsg.error("未获取到abTestConfig数据");
           }
+        }),
+        UIButton("检查更新", "读取远端 meta.js 比较版本号", "检查", void 0, false, false, "primary", async () => {
+          await ScriptUpdate.checkUpdate();
         }),
         {
           text: "功能",
