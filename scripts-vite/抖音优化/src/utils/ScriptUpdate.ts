@@ -19,6 +19,13 @@ function parseMetaHeader(metaText: string, key: string): string {
  * @returns 大于 0 表示 versionA 比 versionB 新，小于 0 表示 versionB 比 versionA 新
  */
 function compareVersion(versionA: string, versionB: string): number {
+  const isLegacyDateVersion = (version: string) => /^20\d{2}\.\d{1,2}\.\d{1,2}(\.\d{1,2})?$/.test(version);
+  const legacyA = isLegacyDateVersion(versionA);
+  const legacyB = isLegacyDateVersion(versionB);
+  if (legacyA !== legacyB) {
+    // 旧版使用时间版本号（如 2026.12.21.16），统一视为早于新的语义化版本（如 1.2.0）
+    return legacyA ? -1 : 1;
+  }
   const versionAList = versionA.split(".").map((it) => Number.parseInt(it, 10) || 0);
   const versionBList = versionB.split(".").map((it) => Number.parseInt(it, 10) || 0);
   const maxLength = Math.max(versionAList.length, versionBList.length);

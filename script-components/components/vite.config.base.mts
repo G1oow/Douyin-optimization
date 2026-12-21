@@ -235,6 +235,12 @@ const GenerateUserConfig = async (option: {
    * @default true
    */
   gitProjectPath?: string | boolean;
+  /**
+   * 固定的用户脚本版本号（例如 package.json 的 version）
+   *
+   * 传入时构建直接使用该版本号，不再从 git 历史自动生成时间版本号
+   */
+  version?: string;
 }) => {
   /**
    * 当前是否是build模式
@@ -277,7 +283,12 @@ const GenerateUserConfig = async (option: {
    */
   const devOrLocalVersion = "9999.99.99";
   let VERSION = devOrLocalVersion;
-  if (isBuild) {
+  const configuredVersion = option.version?.trim();
+  if (isBuild && configuredVersion) {
+    VERSION = configuredVersion;
+    console.log("script build version: ", pc.green(VERSION));
+  }
+  if (isBuild && !configuredVersion) {
     // 获取命令行参数
     const commandEnv = getCommandArgv();
     if (commandEnv === "all-new") {

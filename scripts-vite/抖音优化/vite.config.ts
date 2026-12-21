@@ -7,6 +7,8 @@ const pkg = utils.getPackageJSON();
 
 const userConfig = await GenerateUserConfig({
   projectDirName: utils.dirName,
+  // 版本号固定读取 package.json，使用语义化版本（如 1.2.0）
+  version: pkg.version,
   // 显式声明 git 中的项目路径，避免 Linux 上 split("\\") 失效导致读不到历史版本号
   gitProjectPath: "scripts-vite/抖音优化",
   monkeyOption: {
