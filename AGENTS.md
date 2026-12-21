@@ -29,7 +29,7 @@
 │  └─ components/                # 跨脚本共享的运行时组件（设置面板、Hook、DOM/请求工具）与 vite.config.base.mts
 └─ scripts-vite/
    └─ 抖音优化/                   # 只维护这一个脚本子包
-      ├─ src/                    # 入口 entrance.ts；main/(PC) m-main/(移动端) setting/ api/ hook/ router/ utils/
+      ├─ src/                    # 入口 entrance.ts；main/(PC) setting/ api/ hook/ router/ utils/
       ├─ types/                  # 站点数据 d.ts
       ├─ vite.config.ts          # GenerateUserConfig({ projectDirName, monkeyOption })
       ├─ tsconfig.json / tsconfig.node.json

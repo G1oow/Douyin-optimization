@@ -31,8 +31,12 @@ export const PanelVideoConfig: PopsPanelContentConfig = {
                 UISelect<number>(
                   "清晰度",
                   "chooseVideoDefinition",
-                  -2,
+                  -3,
                   [
+                    {
+                      text: "默认最高画质",
+                      value: -3,
+                    },
                     {
                       text: "超清 4K",
                       // ↓gearType
@@ -68,7 +72,7 @@ export const PanelVideoConfig: PopsPanelContentConfig = {
                     },
                   ],
                   void 0,
-                  "优先使用所选清晰度。当前视频不支持时选择可用的较低档位，均不可用时使用智能。"
+                  "默认最高画质：自动选择当前视频可用的最高档位。其它档位：优先使用所选清晰度，当前视频不支持时选择可用的较低档位，均不可用时使用智能。"
                 ),
                 UISwitch(
                   "解锁更高画质",
@@ -182,40 +186,6 @@ export const PanelVideoConfig: PopsPanelContentConfig = {
               type: "container",
               text: "",
               views: [
-                {
-                  type: "deepMenu",
-                  text: "手机模式",
-                  views: [
-                    {
-                      type: "container",
-                      text: "",
-                      views: [
-                        UISwitch("启用", "mobileMode", false, void 0),
-                        UISwitch(
-                          "自适应评论区",
-                          "changeCommentToBottom",
-                          true,
-                          void 0,
-                          "自动根据浏览器的显示调整评论区的位置"
-                        ),
-                        UISwitch(
-                          "修复进度条",
-                          "repairProgressBar",
-                          false,
-                          void 0,
-                          "修复移动端不能点击拖拽和定位进度的问题"
-                        ),
-                        UISwitch(
-                          "手势返回关闭评论区",
-                          "dy-video-gestureBackCloseComment",
-                          false,
-                          void 0,
-                          "浏览器手势返回时关闭评论区"
-                        ),
-                      ],
-                    },
-                  ],
-                },
                 {
                   type: "deepMenu",
                   text: "解析下载",

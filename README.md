@@ -5,7 +5,7 @@
 
 # 抖音优化
 
-一个面向抖音网页版的油猴脚本：视频过滤、界面净化、播放增强、快捷键改造，以及 PC 与移动端分享页适配。
+一个面向抖音网页版的油猴脚本：视频过滤、界面净化、播放增强与快捷键改造。
 
 [![CI](https://img.shields.io/github/actions/workflow/status/G1oow/Douyin-optimization/ci.yml?style=flat-square&label=CI)](https://github.com/G1oow/Douyin-optimization/actions/workflows/ci.yml)
 ![Node.js](https://img.shields.io/badge/Node.js-%3E%3D22.13.0-3c873a?style=flat-square)
@@ -20,7 +20,7 @@
 > 本仓库是 [WhiteSevs/TamperMonkeyScript](https://github.com/WhiteSevs/TamperMonkeyScript) 中 `scripts-vite/抖音优化` 的**独立二开版本**。原仓库的共享组件（`script-components/`）、本地库（`lib/`）与构建脚本已内联到当前仓库，可独立安装依赖、开发与构建；构建产物直接提交在 `scripts-vite/抖音优化/dist/`，可通过 Release、raw 或 jsDelivr 安装。
 
 > [!TIP]
-> 并非所有功能默认开启：点击用户脚本管理器图标 → 脚本菜单 → **⚙ 设置**（移动端页面为 **⚙ 移动端设置**），在设置面板中按需开启。PC 面板分为「通用 / 视频 / 推荐 / 搜索 / 直播 / 关注 / 用户 / 聊天 / 热点榜」，移动端页面使用「移动端设置」。
+> 并非所有功能默认开启：点击用户脚本管理器图标 → 脚本菜单 → **⚙ 设置**，在设置面板中按需开启。设置面板分为「通用 / 视频 / 推荐 / 搜索 / 直播 / 关注 / 用户 / 聊天 / 热点榜」。
 
 ## 功能特性
 
@@ -42,16 +42,11 @@
 
 ### 播放增强
 
-- **清晰度**：优先使用所选清晰度，当前视频不支持时自动降到可用档位；可解锁 2K / 4K 画质选项。
+- **清晰度**：支持「默认最高画质」（自动选择当前视频可用的最高档位），或固定所选清晰度、当前视频不支持时自动降到可用档位；可解锁 2K / 4K 画质选项。
 - **沉浸模式**：无 / 隐藏底部信息区域和右侧工具栏 / 全部 / 鼠标进入显示。
 - **播放控制**：自动进入网页全屏、双击 video 动作（点赞 / 网页全屏 / 全屏）、倍速播放（固定倍速与快捷键）、`object-fit` 覆盖、自定义视频与评论区背景色。
 - **播放体验**：解除视频文案复制限制、收藏夹显示滚动条、评论区时间可跳转、显示点赞 / 评论 / 收藏 / 分享具体数量、监听并关闭「长时间无操作，已暂停播放」弹窗、修改复制链接内容。
 - **解析下载**：视频解析、底部添加下载按钮、下载重命名弹窗、自定义视频 / 图片与音乐下载文件名。
-
-### 手机模式
-
-- 在 PC 浏览器中启用移动端竖屏布局。
-- 自适应评论区（竖屏时视频与评论区上下分屏）、修复进度条拖拽、手势返回关闭评论区。
 
 ### 快捷键与直播
 
@@ -60,8 +55,7 @@
 
 ### 其它
 
-- **移动端分享页**：适配 `m.douyin.com` / `www.iesdouyin.com` 的视频、用户、笔记、话题、音乐分享页，支持覆盖点击事件与屏蔽指定元素（在「⚙ 移动端设置」中配置）。
-- **通用**：伪装登录（实验性，部分区域可能失效）、`initial-scale=1`、移除 `apple-itunes-app`、`/home` → `/` 重定向、新标签页打开搜索结果、收缩左侧导航栏、监听 Router 改变、`[beta]` 禁止上报观看记录、移除 `__ac__` Cookie、Toast 配置。
+- **通用**：伪装登录（实验性，部分区域可能失效）、移除 `apple-itunes-app`、`/home` → `/` 重定向、新标签页打开搜索结果、收缩左侧导航栏、监听 Router 改变、`[beta]` 禁止上报观看记录、移除 `__ac__` Cookie、Toast 配置。
 
 ## 安装
 
@@ -85,7 +79,7 @@
 > [!IMPORTANT]
 > - 建议使用浏览器扩展版用户脚本管理器：扩展版 API 更完整，非扩展环境可能遇到跨域、脚本冲突等问题。
 > - Chrome / Edge 在 Manifest V3 下，需要按管理器的说明开启「开发者模式」或「允许用户脚本」后，脚本才能注入运行。
-> - 脚本匹配 `*://*.douyin.com/*` 与 `*://*.iesdouyin.com/*`，并排除 `creator.douyin.com`。
+> - 脚本匹配 `*://*.douyin.com/*`，并排除 `creator.douyin.com`。
 
 ## 视频过滤规则
 
@@ -240,7 +234,7 @@ return !!result?.isFilter;
 ```
 .
 ├─ scripts-vite/抖音优化/         # 脚本子包（唯一的业务源码）
-│  ├─ src/                       # entrance.ts、main/、m-main/、setting/、hook/、api/、router/、utils/
+│  ├─ src/                       # entrance.ts、main/、setting/、hook/、api/、router/、utils/
 │  ├─ types/                     # 站点数据类型
 │  ├─ vite.config.ts             # 构建配置（userscript 元数据）
 │  └─ dist/                      # 构建产物（提交入库）

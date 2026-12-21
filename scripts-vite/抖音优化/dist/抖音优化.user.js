@@ -1,14 +1,13 @@
 // ==UserScript==
 // @name         抖音优化
 // @namespace    https://github.com/WhiteSevs/TamperMonkeyScript
-// @version      2026.12.21
+// @version      2026.12.21.20
 // @author       WhiteSevs
-// @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、手机模式、自定义视频和评论区背景色、收藏音乐下载等
+// @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（默认最高画质、支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、自定义视频和评论区背景色、收藏音乐下载等
 // @license      GPL-3.0-only
 // @icon         data:image/png;base64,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
 // @supportURL   https://github.com/WhiteSevs/TamperMonkeyScript/issues
 // @match        *://*.douyin.com/*
-// @match        *://*.iesdouyin.com/*
 // @exclude      *://creator.douyin.com/*
 // @require      https://fastly.jsdelivr.net/gh/WhiteSevs/TamperMonkeyScript@86be74b83fca4fa47521cded28377b35e1d7d2ac/lib/CoverUMD/index.js
 // @require      https://fastly.jsdelivr.net/npm/@whitesev/utils@2.15.4/dist/index.umd.js
@@ -3218,9 +3217,6 @@
     },
   };
   var DouYinUtils = {
-    isVerticalScreen() {
-      return !globalThis.screen.orientation.type.includes("landscape");
-    },
     parseDuration(duration) {
       if (typeof duration !== "number") duration = parseInt(duration);
       if (isNaN(duration)) return duration.toString();
@@ -4848,12 +4844,6 @@
 			#douyin-right-container{
 				padding-top: 0px !important;
 			}
-			/* 兼容手机模式 */
-			@media screen and (max-width: 550px)  and (orientation: portrait) {
-				.is-mobile-pc{
-					--header-height: 0px !important;
-				}
-			}
 		`)
       );
       result.push(
@@ -5108,18 +5098,8 @@
     },
   };
   var DouYinChannel = { init() {} };
-  var block_default$8 =
+  var block_default$3 =
     '/* 从顶部往下弹出的下载抖音电脑版的drawer提示 */\r\n#douyin-web-download-guide-container\r\n/* 视频信息区域的 及时接收作品更新提醒 下载电脑客户端 */\r\n/* 但是这个CSS又会屏蔽右键菜单 */\r\n/*.basePlayerContainer xg-bar.xg-right-bar + div:not(:has(>svg))*/ ,\r\n/* 下载客户端，使用壁纸 */\r\ndiv:has(+#wallpaper-modal),\r\n/* 下载客户端，实时接收消息通知 */\r\n/* 下载客户端，实时接收好友消息 */\r\ndiv:has(> a[download*="douyin-downloade"]):has(+.popShadowAnimation),\r\ndiv:has(> a[download*="douyin-downloade"]):has(+div>[data-e2e="listDlgTest-container"]),\r\n/* 客户端登录访问更便捷 */\r\ndiv:has(> a[download*="douyin-downloade"]):has(+.userMenuPanelShadowAnimation),\r\n/* 前往电脑客户端，即享下载视频 */\r\n[data-e2e="video-share-container"] div:has(>div>div> a[download*="douyin-downloader"]):first-child,\r\n/* so.douyin.com的广告item */\r\n.card-item:has(.h5-ad-video-card),\r\n.card-item:has([data-is-ad="true"]),\r\n/* 左侧导航栏的下面的下载抖音精选 */\r\n[data-e2e="douyin-navigation"] div:has(>div:first-child>img[src*="douyin-pc-web"]),\r\n/* 左上角顶部的 抖音精选 */\r\n#douyin-navigation > a[href*="/jingxuan"]:empty,\r\n/* 直播页面 左侧导航栏的下面的下载抖音精选 */\r\n[data-e2e="douyin-navigation"] div:has(>div:only-child>img[src*="/webcast/douyin_live/media/"]),\r\n[data-e2e="douyin-navigation"] div:only-child:has(>img[src*="/webcast/douyin_live/media/"]) {\r\n  display: none !important;\r\n}\r\n';
-  var DouYinGestureBackHashConfig = { videoCommentDrawer: "videoCommentDrawer" };
-  var DouYinGestureBackClearHash = () => {
-    const findValue = Object.values(DouYinGestureBackHashConfig).find((hash) => {
-      return globalThis.location.hash.endsWith(hash);
-    });
-    if (findValue) {
-      globalThis.location.hash = "";
-      log.success(`发现残留的手势返回hash，已清理 ==> ` + findValue);
-    }
-  };
   var DouYinRedirect = {
     init() {
       Panel.execMenu("douyin-redirect-url-home-to-root", () => {
@@ -9691,353 +9671,6 @@
       };
     },
   };
-  var GestureBack = class {
-    isQuiting = false;
-    isEntering = false;
-    pushCount = 0;
-    config;
-    constructor(config) {
-      this.config = config;
-      this.enterGestureBackMode = this.enterGestureBackMode.bind(this);
-      this.quitGestureBackMode = this.quitGestureBackMode.bind(this);
-      this.popStateEvent = this.popStateEvent.bind(this);
-      if (this.config.hash.trim() == "") throw new Error("hash不能为空");
-      if (typeof this.config.backDelayTime !== "number" || isNaN(this.config.backDelayTime))
-        this.config.backDelayTime = 150;
-      if (this.config.win == null) this.config.win = self;
-    }
-    popStateEvent(event) {
-      domUtils.preventEvent(event);
-      if (this.isEntering) return;
-      if (this.isQuiting) return;
-      this.quitGestureBackMode(void 0, true);
-    }
-    fixHash(hash) {
-      if (!hash.startsWith("#")) {
-        if (!hash.startsWith("/")) hash = "/" + hash;
-        hash = "#" + hash;
-      } else if (!hash.startsWith("#/")) hash = hash.replace(/^#/, "#/");
-      return hash;
-    }
-    async enterGestureBackMode(hash) {
-      try {
-        this.isEntering = true;
-        const isAddPushRecord = hash != null;
-        log.success(isAddPushRecord ? "追加手势记录 " + hash : "进入手势模式");
-        let pushUrl = hash ?? this.config.hash;
-        pushUrl = this.fixHash(pushUrl);
-        if (this.config.useUrl)
-          pushUrl =
-            this.config.win.location.origin +
-            this.config.win.location.pathname +
-            this.config.win.location.search +
-            pushUrl;
-        this.config.win.history.pushState({}, "", pushUrl);
-        if (isAddPushRecord) {
-          await _whitesev_utils.default.sleep(this.config.backDelayTime || 150);
-          return;
-        }
-        domUtils.off(this.config.win, "popstate", this.popStateEvent, { capture: true });
-        log.success("监听popstate事件");
-        domUtils.on(this.config.win, "popstate", this.popStateEvent, { capture: true });
-        if (typeof this.config.onEnter == "function") this.config.onEnter();
-      } catch (error) {
-        console.error(error);
-      } finally {
-        this.isEntering = false;
-      }
-    }
-    async quitGestureBackMode(hash = this.config.hash, isFromPopStateEvent = false) {
-      try {
-        this.isQuiting = true;
-        if (typeof this.config.beforeHistoryBackCallBack === "function") {
-          const result = await this.config.beforeHistoryBackCallBack({
-            hash,
-            isFromPopStateEvent,
-          });
-          if (typeof result == "object" && result) {
-            if (result.isPreventDefault) {
-              log.info("取消手势退出");
-              return;
-            }
-          }
-        }
-        log.success("开始检测并退出手势模式");
-        let maxDate = Date.now() + 5e3;
-        hash = this.fixHash(hash);
-        while (1) {
-          if (Date.now() > maxDate) {
-            log.error("未知情况，history.back()失败，无法退出手势模式");
-            break;
-          }
-          if (this.config.win.location.hash == hash) {
-            this.back();
-            log.info("history.back()");
-            await _whitesev_utils.default.sleep(this.config.backDelayTime);
-          } else break;
-        }
-        const configFixHash = this.fixHash(this.config.hash);
-        if (hash != configFixHash) return;
-        log.success("移除popstate事件");
-        domUtils.off(this.config.win, "popstate", this.popStateEvent, { capture: true });
-        if (typeof this.config.afterHistoryBackCallBack === "function")
-          await this.config.afterHistoryBackCallBack({
-            hash,
-            isFromPopStateEvent,
-          });
-        if (typeof this.config.onEnter == "function") this.config.onQuite();
-        log.success("成功完整退出手势模式");
-      } catch (e) {
-        console.error(e);
-      } finally {
-        this.isQuiting = false;
-      }
-    }
-    back() {
-      if (this.config.win.location.hash == "") return false;
-      this.config.win.history.back();
-      return true;
-    }
-  };
-  var mobile_default$1 =
-    '/* 竖屏且高度小于550px */\r\n@media screen and (max-width: 550px) and (orientation: portrait) {\r\n  /* 右侧工具栏放大 */\r\n  .basePlayerContainer .positionBox {\r\n    bottom: 80px !important;\r\n    padding-right: 5px !important;\r\n    scale: unset !important;\r\n    transform: scale3d(1.12, 1.12, 1.12) !important;\r\n  }\r\n  /* 右侧工具栏的svg再放大 */\r\n  .basePlayerContainer .positionBox svg {\r\n    transform: scale3d(1.12, 1.12, 1.12);\r\n  }\r\n  /* 重置关注按钮的scale */\r\n  .basePlayerContainer .positionBox .dy-tip-container div[data-e2e="feed-follow-icon"] svg {\r\n    scale: unset !important;\r\n  }\r\n\r\n  /* 调整顶部搜索框的宽度 */\r\n  #douyin-header\r\n    div[data-click="doubleClick"]\r\n    > div[data-click="doubleClick"]\r\n    > div:has(input[data-e2e="searchbar-input"]) {\r\n    width: 150px;\r\n    padding-right: 0;\r\n    max-width: unset;\r\n    flex: 1;\r\n  }\r\n  /* 搜索框获取焦点时隐藏右侧的菜单 */\r\n  #douyin-header\r\n    div[data-click="doubleClick"]\r\n    > div[data-click="doubleClick"]:has(input[data-e2e="searchbar-input"]:focus)\r\n    [id^="douyin-header-menu"] {\r\n    display: none !important;\r\n  }\r\n  /* 搜索框获取焦点时自动放大宽度 */\r\n  #douyin-header\r\n    div[data-click="doubleClick"]\r\n    > div[data-click="doubleClick"]\r\n    > div:has(input[data-e2e="searchbar-input"]:focus) {\r\n    width: 100vw;\r\n    width: 100dvw;\r\n  }\r\n  /* 搜索页面 搜索详情的宽度、视频结果列表的宽度 */\r\n  #search-content-area > div,\r\n  #search-content-area > div div:has(+ #search-result-container),\r\n  #search-content-area > div #search-result-container {\r\n    width: 100%;\r\n    width: -webkit-fill-available;\r\n    width: -moz-available;\r\n  }\r\n  /* 搜索页面 视频右侧的工具栏缩小 */\r\n  #search-content-area .basePlayerContainer .positionBox {\r\n    bottom: 28px !important;\r\n    transform: scale3d(0.6, 0.6, 0.6) !important;\r\n  }\r\n  /* 搜索页面 搜索出的用户信息换行 */\r\n  #search-content-area #search-result-container ul[data-e2e="scroll-list"] li .search-result-card > div > div {\r\n    flex-wrap: wrap;\r\n  }\r\n  /* 搜索页面 搜索结果筛选选项 综合、视频、用户、直播的超出宽度换行 */\r\n  #search-content-area div:has(> div > div > span[data-key="general"]) {\r\n    overflow: auto;\r\n    gap: 10px;\r\n  }\r\n  /* 搜索页面 搜索结果筛选选项 */\r\n  #search-content-area div:has(> span[data-key="general"]) {\r\n    gap: 10px;\r\n  }\r\n  /* 搜索页面 搜索结果筛选选项弹窗修复 */\r\n  #search-content-area div:has(> div > span[data-key="general"]) {\r\n    position: unset !important;\r\n  }\r\n  /* 搜索页面 搜索结果筛选选项 */\r\n  #search-content-area div:has(> span[data-key="general"]) > * {\r\n    white-space: nowrap !important;\r\n    width: auto !important;\r\n    width: fit-content !important;\r\n    margin-left: 0px !important;\r\n    margin-right: 0px !important;\r\n  }\r\n  /* 去除设置min-width超出浏览器宽度的问题 */\r\n  body {\r\n    min-width: 100% !important;\r\n  }\r\n  /* 去除设置width导致顶部工具栏超出浏览器宽度的问题 */\r\n  #douyin-right-container #douyin-header {\r\n    width: 100%;\r\n  }\r\n  /* 去除设置 */\r\n  #douyin-right-container #douyin-header > div[data-click="doubleClick"] {\r\n    min-width: 100%;\r\n  }\r\n\r\n  /* /video/xxx页面 */\r\n  /* 点赞、评论、分享偏移 */\r\n  div[data-e2e="video-detail"] .leftContainer .basePlayerContainer .positionBox {\r\n    padding-right: 30px !important;\r\n  }\r\n  /* 底部工具栏右侧的按钮 */\r\n  div[data-e2e="video-detail"] .leftContainer .xgplayer.xgplayer-pc .xg-right-grid {\r\n    margin-right: 35px !important;\r\n  }\r\n  /* 评论区全屏 */\r\n  div[data-e2e="video-detail"] .leftContainer > div:has(.comment-mainContent[data-e2e="comment-list"]),\r\n  div[data-e2e="video-detail"] .leftContainer > div > div:has(.comment-mainContent[data-e2e="comment-list"]) {\r\n    width: calc(100dvw - 20px) !important;\r\n  }\r\n\r\n  /* 设置视频区域的高度 */\r\n  #slidelist {\r\n    width: 100%;\r\n    height: calc(100dvh - var(--header-height)) !important;\r\n  }\r\n  /* 修正网页全屏下的视频高度 */\r\n  #slidelist[class*="isCssFullScreen"] {\r\n    height: round(nearest, 100dvh, 1px) !important;\r\n  }\r\n  /* 去除视频区域右侧偏移 */\r\n  .is-mobile-pc div[data-e2e="slideList"] {\r\n    padding-right: 0px !important;\r\n  }\r\n  /* 推荐视频的高度适配 */\r\n  #slidelist .page-recommend-container {\r\n    margin-top: 8px !important;\r\n    margin-bottom: 4px !important;\r\n  }\r\n  /* 网页全屏下的推荐视频的高度适配 */\r\n  #slidelist[class*="isCssFullScreen"] .page-recommend-container {\r\n    margin: 0px !important;\r\n  }\r\n  /* 底部工具栏右侧的按钮不换行显示 */\r\n  #slidelist .page-recommend-container xg-right-grid.xg-right-grid {\r\n    flex-wrap: nowrap;\r\n    white-space: nowrap;\r\n    overflow: auto;\r\n    align-items: start;\r\n    justify-content: start;\r\n    margin: 0px;\r\n  }\r\n}\r\n\r\n/* 横屏且高度小于550px */\r\n@media screen and (max-height: 550px) and (orientation: landscape) {\r\n  /* 右侧工具栏缩小 */\r\n  .basePlayerContainer .positionBox {\r\n    transform: scale(0.95) !important;\r\n    bottom: 42px !important;\r\n    padding-right: 10px !important;\r\n  }\r\n  /* 右侧工具栏的svg再缩小 */\r\n  .basePlayerContainer .positionBox svg {\r\n    transform: scale3d(0.95, 0.95, 0.95);\r\n  }\r\n  /* 修复全屏下不显示视频底部的控制栏 */\r\n  .isCssFullScreen [data-e2e="slideList"] {\r\n    min-height: auto !important;\r\n  }\r\n}\r\n';
-  var portraitCommentSplit_default =
-    '@media screen and (orientation: portrait) {\r\n  #sliderVideo[data-e2e="feed-active-video"],\r\n  #slideMode[data-e2e="feed-active-video"] {\r\n    --comment-height: 60%;\r\n  }\r\n  /* 当前观看的视频 */\r\n  [data-e2e="feed-active-video"]:has([data-comment-show]) .playerContainer {\r\n    height: calc(100% - var(--comment-height)) !important;\r\n  }\r\n}\r\n/* 如果是小屏，则屏蔽以下组件 */\r\n@media screen and (orientation: portrait) and (max-height: 1024px) {\r\n  /* 评论区打开状态 */\r\n  [data-e2e="feed-active-video"]:has([data-comment-show]) {\r\n    /* 右侧工具栏 */\r\n    & .playerContainer .positionBox,\r\n    /* 底部信息区域 */\r\n    & .playerContainer .player-position-box-bottom {\r\n      display: none !important;\r\n    }\r\n  }\r\n}\r\n';
-  var DouYinVideoMobileMode = {
-    init() {
-      Panel.execMenuOnce(["mobileMode", "changeCommentToBottom"], (config) => {
-        return this.changeCommentToBottom();
-      });
-      Panel.execMenuOnce(["mobileMode", "dy-video-gestureBackCloseComment"], () => {
-        return this.gestureBackCloseComment();
-      });
-      Panel.execMenuOnce(["mobileMode", "repairProgressBar"], () => {
-        const result = [];
-        Panel.onceExec("repairProgressBar", () => {
-          result.push(...this.repairVideoProgressBar());
-        });
-        return result;
-      });
-      domUtils.onReady(() => {
-        Panel.execMenuOnce("mobileMode", () => {
-          return this.mobileMode();
-        });
-      });
-    },
-    mobileMode() {
-      log.info("启用手机模式");
-      const result = [];
-      DouYin.initialScale();
-      result.push(addBlockCSS("img#douyin-temp-sidebar"), addStyle(mobile_default$1));
-      Panel.onceExec("repairProgressBar", () => {
-        result.push(...this.repairVideoProgressBar());
-      });
-      if (DouYinRouter.isVideo())
-        result.push(
-          addStyle(`
-            #douyin-right-container .parent-route-container [data-e2e="video-detail"]{
-              min-width: unset !important;
-              padding: 0 10px;
-    
-              & .basePlayerContainer{
-                 min-width: unset !important;
-              }
-              & [data-e2e="detail-video-info"] > div{
-                flex-flow: wrap;
-              }
-            }
-          `)
-        );
-      return result;
-    },
-    changeCommentToBottom() {
-      log.info("自适应评论区");
-      const results = [
-        addStyle(`
-      /* 竖屏样式 */
-      @media screen and (orientation: portrait) {
-         #sliderVideo[data-e2e="feed-active-video"],
-         #slideMode[data-e2e="feed-active-video"]{
-          --comment-height: 75%;
-         }
-        #sliderVideo[data-e2e="feed-video"] #videoSideBar #relatedVideoCard,
-        #sliderVideo[data-e2e="feed-video"] #videoSideCard #relatedVideoCard{
-          display: none !important;
-        }
-        /* 左侧的视频宽度撑满 */
-        #sliderVideo[data-e2e] .playerContainer,
-        #slideMode[data-e2e] .playerContainer{
-          width: 100% !important;
-        }
-        /* 右侧的评论区宽度撑满，position使用absolute */
-        #sliderVideo[data-e2e="feed-active-video"] #videoSideBar:has(#relatedVideoCard),
-        #slideMode[data-e2e="feed-active-video"] #videoSideBar:has(#relatedVideoCard),
-        #sliderVideo[data-e2e="feed-active-video"] #videoSideCard:has(#relatedVideoCard),
-        #slideMode[data-e2e="feed-active-video"] #videoSideCard:has(#relatedVideoCard){
-          width: 100%;
-          height: var(--comment-height);
-          left: 0;
-          right: 0;
-          bottom: 0;
-          background-color: rgba(0, 0, 0, 0.9);
-          transition: height .15s linear !important;
-          position: absolute;
-        }
-      }
-		`),
-        addStyle(portraitCommentSplit_default),
-      ];
-      const lockFn = new utils.LockFunction(async () => {
-        if (DouYinUtils.isVerticalScreen()) return;
-        const $comment = $('[data-e2e="feed-active-video"] #videoSideCard');
-        if (!$comment) return;
-        const width = domUtils.width($comment, true);
-        const opacity = domUtils.css($comment, "opacity");
-        if (width && opacity != "0") $comment.setAttribute("data-comment-show", "");
-        else $comment.removeAttribute("data-comment-show");
-      }, 100);
-      const observer = utils.mutationObserver(document, {
-        config: {
-          childList: true,
-          subtree: true,
-          attributes: true,
-          attributeFilter: ["class"],
-        },
-        immediate: true,
-        callback: (mutations) => {
-          lockFn.run(mutations);
-        },
-      });
-      const visibilityChangeListener = domUtils.on(document, "visibilitychange", () => {
-        if (!document.hidden) lockFn.run();
-      });
-      const pageChangeListener = domUtils.on(
-        window,
-        ["resize", "pageshow"],
-        () => {
-          lockFn.run();
-        },
-        { passive: true }
-      );
-      results.push(() => {
-        observer.disconnect();
-        visibilityChangeListener.off();
-        pageChangeListener.off();
-      });
-      return results;
-    },
-    gestureBackCloseComment() {
-      log.info(`手势返回关闭评论区`);
-      const gestureback = new GestureBack({
-        hash: DouYinGestureBackHashConfig.videoCommentDrawer,
-        useUrl: true,
-        beforeHistoryBackCallBack(isUrlChange) {
-          if (isUrlChange) closeComment();
-        },
-      });
-      const $closeSelector = `#relatedVideoCard .semi-tabs + div svg:has(path[d="M22.133 23.776a1.342 1.342 0 1 0 1.898-1.898l-4.112-4.113 4.112-4.112a1.342 1.342 0 0 0-1.898-1.898l-4.112 4.112-4.113-4.112a1.342 1.342 0 1 0-1.898 1.898l4.113 4.112-4.113 4.113a1.342 1.342 0 0 0 1.898 1.898l4.113-4.113 4.112 4.113z"])`;
-      function closeComment() {
-        const $close = $($closeSelector);
-        if ($close) {
-          const rect = utils.getReactInstance($close);
-          if (rect) {
-            const fn = rect.reactProps?.onClick;
-            if (typeof fn === "function") fn();
-            else qmsg.default.error("调用关闭评论区按钮的onClick函数失败");
-          } else qmsg.default.error("获取关闭评论区按钮react信息失败");
-        } else qmsg.default.error("未找到关闭评论区的按钮");
-      }
-      const result1 = domUtils.on(
-        document,
-        "click",
-        `.xgplayer div[data-e2e="feed-comment-icon"]`,
-        () => {
-          log.info(`手势 => 打开评论区`);
-          domUtils.waitNode($closeSelector, 1e4).then(($el) => {
-            if (!$el) return;
-            log.info(`手势 => 评论区出现`);
-            gestureback.enterGestureBackMode();
-          });
-        },
-        {
-          capture: true,
-          overrideTarget: false,
-        }
-      );
-      const result2 = domUtils.on(
-        document,
-        "click",
-        $closeSelector,
-        () => {
-          log.info(`手势 => 关闭评论区`);
-          gestureback.quitGestureBackMode();
-        },
-        {
-          capture: true,
-          overrideTarget: false,
-        }
-      );
-      return [result1.off, result2.off];
-    },
-    repairVideoProgressBar() {
-      log.info("修复进度条按钮");
-      const result = [
-        addStyle(`
-          /* 禁止触发touch事件，因为会影响到按钮点击不到 */
-          @media screen and (max-width: 600px) and (orientation: portrait),
-            screen and (max-height: 600px) and (orientation: landscape) {
-            xg-outer,
-            xg-inners {
-              pointer-events: none;
-            }
-          }
-          `),
-      ];
-      const mobileMode = Panel.getDynamicValue("mobileMode");
-      const repairProgressBar = Panel.getDynamicValue("repairProgressBar");
-      result.push(mobileMode.destory, repairProgressBar.destory);
-      const checkEnable = () => {
-        return mobileMode.value || repairProgressBar.value;
-      };
-      const isMobile = () => {
-        if (DouYinUtils.isVerticalScreen()) return window.innerWidth <= 600;
-        else return window.innerHeight <= 600;
-      };
-      domUtils.onReady(() => {
-        domUtils.on(
-          document.body,
-          "touchstart",
-          "xg-progress",
-          (event, $click) => {
-            if (!checkEnable()) return;
-            if (!isMobile()) return;
-            const $xg_outer = $click.querySelector("xg-outer");
-            if ($xg_outer) $xg_outer.style.height = "6px";
-          },
-          {
-            capture: true,
-            overrideTarget: false,
-          }
-        );
-        domUtils.on(
-          document.body,
-          "touchend",
-          "xg-progress",
-          (event, $click) => {
-            if (!checkEnable()) return;
-            if (!isMobile()) return;
-            const $xg_outer = $click.querySelector("xg-outer");
-            if ($xg_outer) $xg_outer.style.height = "";
-          },
-          {
-            capture: true,
-            overrideTarget: false,
-          }
-        );
-      });
-      return result;
-    },
-  };
   var DouYinVideoPlayerBlockMouseHoverTip = {
     init() {
       DouYinVideoPlayerBlockMouseHoverTip_RightToolBar.init();
@@ -10283,9 +9916,6 @@
         DouYinVideoPlayerShortCut.init();
       });
       DouYinVideoPlayerBlockMouseHoverTip.init();
-      Panel.execMenuOnce("changeCommentToBottom", () => {
-        return DouYinVideoMobileMode.changeCommentToBottom();
-      });
       Panel.execMenuOnce("fullScreen", (config) => {
         return this.fullScreen(config.value);
       });
@@ -10516,41 +10146,52 @@
       ).off;
     },
     chooseQuality(mode) {
-      const maxHeight = {
-        [-2]: 2160,
-        [-1]: 1440,
-        0: 0,
-        1: 1080,
-        2: 720,
-        3: 540,
-        4: 360,
-      }[mode];
+      const qualityMode = Number(mode);
+      const isHighestQuality = qualityMode === -3;
+      const maxHeight = isHighestQuality
+        ? Number.POSITIVE_INFINITY
+        : {
+            [-2]: 2160,
+            [-1]: 1440,
+            0: 0,
+            1: 1080,
+            2: 720,
+            3: 540,
+            4: 360,
+          }[qualityMode];
       if (maxHeight == null) return;
       const menuSelector = "xg-icon.xgplayer-playclarity-setting, dy-icon.douyin-player-playclarity-setting";
-      const optionSelector = ".gear .virtual > .item";
+      const optionSelectors = [".gear .virtual > .item", ".gear .virtual .item", ".gear .item"];
       const namedHeights = new Map([
         ["2K", 1440],
         ["4K", 2160],
         ["8K", 4320],
         ["高清", 1080],
+        ["标清", 540],
         ["清晰", 720],
         ["流畅", 540],
         ["极速", 360],
         ["智能", 0],
         ["自动", 0],
       ]);
+      const normalizeText = (text) => (text ?? "").replace(/\s+/g, " ").trim();
       const getHeight = (label) => {
         const pixels = /(\d{3,4})\s*P\b/i.exec(label);
         if (pixels) return Number(pixels[1]);
         const kilo = /\b([248])\s*K\b/i.exec(label);
-        return namedHeights.get(kilo ? `${kilo[1]}K` : label.trim()) ?? -1;
+        return namedHeights.get(kilo ? kilo[1] + "K" : label) ?? -1;
       };
       const isAvailable = ($item) =>
         !$item.matches('[disabled], [aria-disabled="true"], .disabled') &&
         !$('.login, .loginV2, [aria-disabled="true"]', $item) &&
-        !/登录|会员专享|付费/.test($item.textContent);
+        !/登录|会员专享|付费/.test($item.textContent ?? "");
+      const isSelected = ($item) =>
+        $item.classList.contains("selected") ||
+        $item.getAttribute("aria-selected") === "true" ||
+        $item.getAttribute("aria-checked") === "true" ||
+        !!$item.querySelector(".selected");
       const getActiveMenu = () => {
-        let pausedMenu;
+        const candidates = [];
         for (const { $el: $video, nodeCenterX, nodeCenterY } of DouYinElementUtil.getInViewVideo()) {
           const $player = $video.closest(".xgplayer, .douyin-player, .basePlayerContainer");
           if (!$player || $player.closest('[data-e2e="feed-live"]')) continue;
@@ -10558,11 +10199,56 @@
           if (!$menu) continue;
           const $slide =
             $player.closest('[data-e2e="feed-active-video"], [data-e2e="video-detail"], .sliderVideo') ?? $player;
-          if (!$slide.contains(document.elementFromPoint(nodeCenterX, nodeCenterY))) continue;
-          if ($slide.matches('[data-e2e="feed-active-video"]') || !$video.paused) return $menu;
-          pausedMenu ??= $menu;
+          const $point = document.elementFromPoint(nodeCenterX, nodeCenterY);
+          candidates.push({
+            menu: $menu,
+            $video,
+            $slide,
+            visible: !!$point && $slide.contains($point),
+          });
         }
-        return pausedMenu;
+        return (
+          candidates.find(
+            (item) => item.visible && (item.$slide.matches('[data-e2e="feed-active-video"]') || !item.$video.paused)
+          )?.menu ??
+          candidates.find((item) => item.visible)?.menu ??
+          candidates.find((item) => !item.$video.paused)?.menu ??
+          candidates[0]?.menu
+        );
+      };
+      const getOptions = ($menu) => {
+        const $player = $menu.closest(".xgplayer, .douyin-player, .basePlayerContainer");
+        for (const optionSelector of optionSelectors) {
+          const $items = $$(optionSelector, $menu);
+          const $optionItems = $items.length ? $items : $player ? $$(optionSelector, $player) : [];
+          if (!$optionItems.length) continue;
+          return $optionItems.filter(isAvailable).map(($item, index) => {
+            const label = normalizeText($item.textContent);
+            return {
+              $item,
+              label,
+              height: getHeight(label),
+              hdr: /HDR/i.test(label),
+              index,
+            };
+          });
+        }
+        return [];
+      };
+      const sortByQuality = (options) =>
+        [...options].sort((a, b) => b.height - a.height || Number(a.hdr) - Number(b.hdr) || a.index - b.index);
+      const pickQuality = (options) => {
+        if (!options.length) return;
+        const isSmart = (option) => option.height === 0 || /智能|自动/.test(option.label);
+        if (isHighestQuality) {
+          const fixed = options.filter((option) => !isSmart(option));
+          const candidates = fixed.length ? fixed : options;
+          if (candidates[0].height < 0) return candidates[0];
+          const known = candidates.filter((option) => option.height > 0);
+          return known.length ? sortByQuality(known)[0] : candidates[0];
+        }
+        if (qualityMode === 0) return options.find(isSmart);
+        return sortByQuality(options.filter((option) => option.height >= 0 && option.height <= maxHeight))[0];
       };
       let clip;
       const getClip = ($menu) => {
@@ -10576,6 +10262,7 @@
             key,
             manual: false,
             target: "",
+            selected: "",
             attempts: 0,
             retryAt: 0,
           };
@@ -10587,31 +10274,39 @@
         if (!$menu) return;
         const current = getClip($menu);
         if (current.manual) return;
-        const [best] = $$(optionSelector, $menu)
-          .filter(isAvailable)
-          .map(($item) => ({
-            $item,
-            height: getHeight($item.textContent),
-            hdr: /HDR/i.test($item.textContent),
-          }))
-          .filter(({ height }) => height >= 0 && height <= maxHeight)
-          .sort((a, b) => b.height - a.height || Number(a.hdr) - Number(b.hdr));
-        if (!best || best.$item.classList.contains("selected")) return;
-        const label = best.$item.textContent.trim();
-        if (current.target !== label) {
-          current.target = label;
+        const options = getOptions($menu);
+        if (!options.length) return;
+        const best = pickQuality(options);
+        if (!best) return;
+        const selectedLabel = options.find((option) => isSelected(option.$item))?.label ?? "";
+        if (selectedLabel !== current.selected) {
+          current.selected = selectedLabel;
           current.attempts = 0;
           current.retryAt = 0;
         }
-        if (current.attempts >= 3 || performance.now() < current.retryAt) return;
+        if (selectedLabel === best.label) {
+          current.target = best.label;
+          current.attempts = 0;
+          current.retryAt = 0;
+          return;
+        }
+        if (current.target !== best.label) {
+          current.target = best.label;
+          current.attempts = 0;
+          current.retryAt = 0;
+        }
+        const now = performance.now();
+        if (current.attempts > 0 && now < current.retryAt) return;
+        if (current.attempts >= 12 || now < current.retryAt) return;
         current.attempts++;
-        current.retryAt = performance.now() + 2500;
+        current.retryAt = now + Math.min(5e3, 1e3 * 2 ** Math.min(current.attempts - 1, 3));
         best.$item.click();
       };
+      let menuClickTimer;
       const manual = domUtils.on(
         document,
         "click",
-        optionSelector,
+        optionSelectors.join(", "),
         (event, $item) => {
           if (!event.isTrusted) return;
           const $menu = $item.closest(menuSelector);
@@ -10622,11 +10317,38 @@
           overrideTarget: false,
         }
       );
+      const menuClick = domUtils.on(
+        document,
+        "click",
+        menuSelector,
+        () => {
+          if (menuClickTimer != null) window.clearTimeout(menuClickTimer);
+          menuClickTimer = window.setTimeout(() => {
+            menuClickTimer = void 0;
+            apply();
+          }, 60);
+        },
+        {
+          capture: true,
+          overrideTarget: false,
+        }
+      );
       const playing = domUtils.on(document, "playing", apply, { capture: true });
+      const loaded = domUtils.on(document, ["loadedmetadata", "canplay", "durationchange"], apply, { capture: true });
       const visibility = domUtils.on(document, "visibilitychange", apply);
       apply();
       const timer = window.setInterval(apply, 1e3);
-      return [manual.off, playing.off, visibility.off, () => window.clearInterval(timer)];
+      return [
+        manual.off,
+        menuClick.off,
+        playing.off,
+        loaded.off,
+        visibility.off,
+        () => {
+          if (menuClickTimer != null) window.clearTimeout(menuClickTimer);
+          window.clearInterval(timer);
+        },
+      ];
     },
     chooseVideoRate(rate = "1") {
       const Definition_Key = "player_playbackratio";
@@ -12953,11 +12675,11 @@
       ];
     },
   };
-  var block_default$7 =
+  var block_default$2 =
     '/* 右侧视频信息里的 下载客户端，桌面快捷访问 */\r\n[data-e2e="note-detail"] div:has(> [data-e2e="user-info"]) > div:has(a[download*="douyin-downloader"]) {\r\n  display: none !important;\r\n}\r\n';
   var DouYinNote = {
     init() {
-      addStyle(block_default$7);
+      addStyle(block_default$2);
     },
   };
   var DouYinRecommend = {
@@ -13186,8 +12908,6 @@
       _unsafeWindow.localStorage.setItem("questionV1", String(Date.now() + 31536e6));
     },
   };
-  var mobile_default =
-    '/* 去除顶部的padding距离 */\r\n#douyin-right-container {\r\n  padding-top: 0;\r\n}\r\n/* 放大放大顶部的综合、视频、用户等header的宽度 */\r\n#search-content-area > div > div:nth-child(1) > div:nth-child(1) {\r\n  width: 100vw;\r\n}\r\n/* 放大顶部的综合、视频、用户等header */\r\n#search-content-area > div > div:nth-child(1) > div:nth-child(1) > div {\r\n  transform: scale(0.8);\r\n}\r\n/* 视频宽度 */\r\nul[data-e2e="scroll-list"] {\r\n  padding: 0px 10px;\r\n}\r\n#sliderVideo {\r\n  width: -webkit-fill-available;\r\n}\r\n/* 距离是顶部导航栏的高度 */\r\n#search-content-area {\r\n  margin-top: var(--header-height, 56px);\r\n}\r\n/* 从其它页面进入搜索页面，例如路径是/root/search，会出现返回按钮 */\r\n#douyin-header header {\r\n  flex-direction: row-reverse !important;\r\n}\r\n#douyin-header header > div:nth-child(2) {\r\n  position: unset !important;\r\n}\r\n/* 调整视频列表的宽度 */\r\n@media screen and (max-width: 550px) {\r\n  #sliderVideo {\r\n    width: 100%;\r\n  }\r\n  /* 调整顶部搜索框的宽度 */\r\n  #component-header\r\n    div[data-click="doubleClick"]\r\n    > div[data-click="doubleClick"]\r\n    > div:has(input[data-e2e="searchbar-input"]) {\r\n    width: -webkit-fill-available;\r\n    width: -moz-available;\r\n    padding-right: 0;\r\n  }\r\n}\r\n';
   var DouYinSearchBlock = {
     init() {
       Panel.execMenuOnce("douyin-search-shieldReleatedSearches", () => {
@@ -13326,9 +13046,6 @@
       Panel.execMenuOnce("dy-search-allowContextMenu", () => {
         return this.allowContextMenu();
       });
-      Panel.execMenuOnce("mobileMode", (option) => {
-        return this.mobileMode(option);
-      });
       Panel.execMenuOnce("dy-search-disableClickToEnterFullScreen", () => {
         return this.disableClickToEnterFullScreen();
       });
@@ -13349,76 +13066,6 @@
         if (!$el) return;
         $el.click();
       });
-    },
-    mobileMode(option) {
-      log.info("搜索-手机模式");
-      let result = [];
-      result.push(addStyle(mobile_default));
-      result.push(
-        addStyle(`
-			@media screen and (max-width: 550px){
-				div#search-body-container {
-					display: flex;
-				}
-				div#search-body-container #component-Navigation {
-					flex: 0;
-				}
-				div#search-body-container #douyin-right-container {
-					flex: 1 auto;
-				}
-				div#search-body-container #douyin-right-container #search-content-area > div {
-					width: 100% !important;
-				}
-				div#search-body-container #douyin-right-container #search-content-area > div > div > div {
-					width: 100% !important;
-					margin-left: 0px;
-					margin-right: 0px;
-					padding-left: 0px;
-					padding-right: 0px;
-				}
-				/* 上面的搜索结果筛选 */
-				#search-content-area > div >div> div:first-child > div:first-child > div:last-child{
-					overflow: auto;
-					text-wrap: nowrap;
-					height: auto;
-				}
-				/* 视频右侧的TA的作品↓ */
-				#searchSideCard{
-					width: unset !important;
-				}
-				#searchSideCard > div{
-					padding: 0px !important;
-				}
-				#searchSideCard > div:has(>div+svg),
-				#searchSideCard ul[data-e2e="scroll-list"]{
-					padding: 0px 10px !important;
-				}
-				#searchSideCard ul[data-e2e="scroll-list"] .video-playing-item > div{
-					width: auto;
-				}
-				/* 视频右侧的TA的作品↑ */
-				/* 悬浮的筛选 */
-				#douyin-right-container #douyin-header{
-        			background-color: var(--color-bg-b0);
-				}
-				xg-right-grid{
-					margin: auto !important;
-				}
-			}
-		`)
-      );
-      domUtils.waitNode("#relatedVideoCard").then(($relatedVideoCard) => {
-        log.info("评论区展开的className：" + $relatedVideoCard.className);
-        option.addStoreValue(
-          addStyle(`
-					html[data-vertical-screen]
-						#sliderVideo[data-e2e="feed-active-video"]
-						#videoSideBar:has(#relatedVideoCard[class="${$relatedVideoCard.className}"]) {
-							width: 100vw !important;
-					}`)
-        );
-      });
-      return result;
     },
     disableClickToEnterFullScreen() {
       log.info("搜索-禁止点击视频区域进入全屏");
@@ -13517,7 +13164,7 @@
       ];
     },
   };
-  var block_default$6 =
+  var block_default$1 =
     '/* 资料右边的 下载桌面客户端，桌面快捷访问 */\r\ndiv[data-e2e="user-detail"] div:has(> div > a[href*="douyin-pc"]) {\r\n  display: none !important;\r\n}\r\n';
   var DouYinUserBlockInfo = {
     init() {
@@ -14063,7 +13710,7 @@
   };
   var DouYinUser = {
     init() {
-      addStyle(block_default$6);
+      addStyle(block_default$1);
       DouYinUserBlock.init();
       domUtils.onReady(() => {
         Panel.execMenu("dy-user-addShowUserUID", () => {
@@ -14107,11 +13754,11 @@
       });
     },
   };
-  var block_default$5 =
+  var block_default =
     '/* 单个视频页面右侧的 下载客户端，桌面快捷访问 */\r\ndiv[data-e2e="video-detail"] div > :has(> div:last-child > a[href*="douyin-pc-web"]) {\r\n  display: none !important;\r\n}\r\n';
   var DouYinVideo = {
     init() {
-      addStyle(block_default$5);
+      addStyle(block_default);
     },
   };
   var DouYinUrlHandler = {
@@ -14370,7 +14017,6 @@
       Panel.onceExec("dy-global-block-css", () => {
         return this.removeAds();
       });
-      DouYinGestureBackClearHash();
       DouYinVideoFilter.init();
       DouYinNetWorkHook.init();
       DouYinRedirect.init();
@@ -14381,9 +14027,6 @@
       });
       Panel.execMenuOnce("disguiseLogin", () => {
         return DouYinAccount.disguiseLogin();
-      });
-      Panel.execMenuOnce("dy-initialScale", () => {
-        return this.initialScale();
       });
       Panel.execMenu("dy-apple-removeMetaAppleItunesApp", () => {
         this.removeMetaAppleItunesApp();
@@ -14465,23 +14108,7 @@
           if (!$el) return;
           domUtils.remove($el);
         });
-      return [addStyle(block_default$8)];
-    },
-    async initialScale() {
-      log.info("设置<meta>的viewport固定缩放倍率为1并移除页面原有的<meta>");
-      await domUtils.onReady();
-      const $meta = domUtils.createElement(
-        "meta",
-        {},
-        {
-          name: "viewport",
-          content: "width=device-width,initial-scale=1,user-scalable=no,viewport-fit=cover",
-        }
-      );
-      domUtils.remove("meta[name='viewport']");
-      await domUtils.waitNode("head");
-      document.head.appendChild($meta);
-      return $meta;
+      return [addStyle(block_default$3)];
     },
     async removeMetaAppleItunesApp() {
       const $metaList = await domUtils.waitNodeList('meta[name="apple-itunes-app"]', 1e4);
@@ -14666,371 +14293,6 @@
 
 
     `);
-    },
-  };
-  var MDouYinRouter = {
-    isMDouYin() {
-      return window.location.hostname === "m.douyin.com" || window.location.hostname === "www.iesdouyin.com";
-    },
-    isShareUser() {
-      return this.isMDouYin() && window.location.pathname.startsWith("/share/user/");
-    },
-    isShareVideo() {
-      return (
-        this.isMDouYin() &&
-        (window.location.pathname.startsWith("/share/video/") || window.location.pathname.startsWith("/shipin/"))
-      );
-    },
-    isShareNote() {
-      return this.isMDouYin() && window.location.pathname.startsWith("/share/note/");
-    },
-    isShareMusic() {
-      return this.isMDouYin() && window.location.pathname.startsWith("/share/music/");
-    },
-    isShareChallenge() {
-      return this.isMDouYin() && window.location.pathname.startsWith("/share/challenge/");
-    },
-  };
-  var block_default$4 =
-    "/* 顶部 打开看看 登录 */\r\n.adapt-login-header,\r\n/* 上面屏蔽后的空白区域 */\r\n.user-card .nav-bar-placeholder,\r\n/* 视频区域底部的【打开抖音App看更多内容】 */\r\n.select-list .img-button {\r\n  display: none !important;\r\n}\r\n";
-  var MDouYinShareUser = {
-    init() {
-      addStyle(block_default$4);
-      Panel.execMenuOnce("m-dy-share-user-coverPlayletList", () => {
-        return this.coverPlayletList();
-      });
-      Panel.execMenuOnce("m-dy-share-user-coverPostListContainer", () => {
-        return this.coverPostListContainer();
-      });
-    },
-    coverPlayletList() {
-      return [
-        domUtils.on(
-          document,
-          "click",
-          ".user-playlet-list .playlet-item",
-          (event, $click) => {
-            domUtils.preventEvent(event);
-            const reactFiber = utils.getReactInstance($click)?.reactFiber;
-            if (reactFiber?.key == null) {
-              qmsg.default.error("获取视频合集key失败");
-              return;
-            }
-            const index = reactFiber?.index;
-            if (index == null) {
-              qmsg.default.error("获取视频合集index失败");
-              return;
-            }
-            const playletList = reactFiber?.return?.return?.pendingProps?.playletList;
-            if (playletList == null) {
-              qmsg.default.error("获取视频合集playletList失败");
-              return;
-            }
-            const currentPlaylet = playletList[index];
-            const url = DouYinUrlHandler.getCollectionUrl(currentPlaylet["mix_id"]);
-            window.open(url, "_blank");
-          },
-          { capture: true }
-        ).off,
-      ];
-    },
-    coverPostListContainer() {
-      return [
-        domUtils.on(
-          document,
-          "click",
-          ".post-list-container .user-post-cover",
-          (event, $click) => {
-            domUtils.preventEvent(event);
-            const reactFiber = utils.getReactInstance($click)?.reactFiber;
-            if (reactFiber?.return?.memoizedProps?.productionUrl) {
-              const url = reactFiber?.return?.memoizedProps?.productionUrl;
-              window.open(url, "_blank");
-            } else qmsg.default.error("获取视频链接失败");
-          },
-          { capture: true }
-        ).off,
-      ];
-    },
-  };
-  var block_default$3 =
-    "/* 顶部 打开看看 登录 */\r\n.adapt-login-header,\r\n/* 视频描述信息区域中的 打开抖音看精彩视频 */\r\n.footer .img-button,\r\n/* 登录页面 */\r\n.login-page ,\r\n/* 底部左下角 打开抖音看精彩视频 */\r\n.footer .bottom-btn-con-new,\r\n/* 合集 打开抖音看精彩视频 */\r\n.container .end-page-info-button {\r\n  display: none !important;\r\n}\r\n";
-  var beautify_default =
-    ".video-container {\r\n  height: 100% !important;\r\n  margin-top: 0 !important;\r\n}\r\n.footer {\r\n  bottom: 50px !important;\r\n}\r\n.mix-info {\r\n  bottom: 0px !important;\r\n}\r\n";
-  var MDouYinShareVideo = {
-    init() {
-      addStyle(block_default$3);
-      addStyle(beautify_default);
-      Panel.execMenuOnce("m-dy-share-video-coverGlobalClick", () => {
-        return this.coverGlobalClick();
-      });
-    },
-    coverGlobalClick() {
-      return [
-        _whitesev_domutils.default.on(
-          document,
-          "click",
-          [".right-con", ".footer", ".mix-info"],
-          (event) => {
-            return _whitesev_domutils.default.preventEvent(event);
-          },
-          { capture: true }
-        ).off,
-      ];
-    },
-  };
-  var block_default$2 =
-    "/* 顶部 打开看看 登录 */\r\n.container .adapt-login-header,\r\n/* 底部中间的 App内打开 */\r\n.container .float-button-con {\r\n  display: none !important;\r\n}\r\n\r\n.gallery-container {\r\n  margin-top: 10px !important;\r\n}\r\n";
-  var MDouYinShareNote = {
-    init() {
-      addStyle(block_default$2);
-      Panel.execMenuOnce("m-dy-share-note-blockRecommend", () => {
-        return this.blockRecommend();
-      });
-      Panel.execMenuOnce("m-dy-share-note-blockComment", () => {
-        return this.blockComment();
-      });
-      Panel.execMenuOnce("m-dy-share-note-blockFooterToobar", () => {
-        return this.blockFooterToobar();
-      });
-      Panel.execMenuOnce("m-dy-share-note-coverUser", () => {
-        return this.coverUser();
-      });
-      Panel.execMenuOnce("m-dy-share-note-coverHashTag", () => {
-        return this.coverHashTag();
-      });
-      Panel.execMenuOnce("m-dy-share-note-coverMusic", () => {
-        return this.coverMusic();
-      });
-      Panel.execMenuOnce("m-dy-share-note-coverRecommend", () => {
-        return this.coverRecommend();
-      });
-      Panel.execMenuOnce("m-dy-share-note-coverExcitingGraphicsAndText", () => {
-        return this.coverExcitingGraphicsAndText();
-      });
-    },
-    blockRecommend() {
-      log.info("【屏蔽】相关推荐");
-      return addBlockCSS(".recommend-con");
-    },
-    blockComment() {
-      log.info("【屏蔽】评论");
-      return addBlockCSS(".comment-con");
-    },
-    blockFooterToobar() {
-      log.info("【屏蔽】底部工具栏");
-      return addBlockCSS(".footer-con");
-    },
-    coverRecommend() {
-      log.info("覆盖相关推荐的点击事件");
-      return [
-        domUtils.on(
-          document,
-          "click",
-          "#masonry .card",
-          (event, $click) => {
-            domUtils.preventEvent(event);
-            const rectFiber = utils.getReactInstance($click).reactFiber;
-            if (!rectFiber) {
-              log.error("获取reactFiber失败");
-              qmsg.default.error("获取reactFiber失败");
-              return;
-            }
-            const awemeId = rectFiber?.return?.memoizedProps.awemeId;
-            const url = DouYinUrlHandler.getNoteUrl(awemeId);
-            window.open(url, "_blank");
-          },
-          {
-            capture: true,
-            overrideTarget: false,
-          }
-        ).off,
-      ];
-    },
-    coverUser() {
-      log.info("覆盖用户点击事件");
-      const callback = (event, $click) => {
-        domUtils.preventEvent(event);
-        const rectFiber = utils.getReactInstance($click).reactFiber;
-        if (!rectFiber) {
-          log.error("获取reactFiber失败");
-          qmsg.default.error("获取reactFiber失败");
-          return;
-        }
-        const sec_id = rectFiber?.return?.return?.memoizedProps?.video?.authorInfo?.sec_uid;
-        const url = DouYinUrlHandler.getUserHomeUrl(sec_id);
-        window.open(url, "_blank");
-      };
-      return [domUtils.on(document, "click", ".message-con__top", callback, { capture: true }).off];
-    },
-    coverHashTag() {
-      log.info("覆盖话题点击事件");
-      const callback = (event, $click) => {
-        domUtils.preventEvent(event);
-        const rectFiber = utils.getReactInstance($click).reactFiber;
-        if (!rectFiber) {
-          qmsg.default.error("获取reactFiber失败");
-          return;
-        }
-        const index = rectFiber.index;
-        const hashtagId =
-          (rectFiber?.return?.return?.return?.return?.memoizedProps?.video?.splitStrArr)[index]["hashtagId"];
-        const url = DouYinUrlHandler.getHashTagUrl(hashtagId);
-        window.open(url, "_blank");
-      };
-      return [
-        domUtils.on(document, "click", ".message-con__content__body .message-con__content__body-text", callback, {
-          capture: true,
-        }).off,
-      ];
-    },
-    coverMusic() {
-      log.info("覆盖音乐点击事件");
-      return [
-        domUtils.on(
-          document,
-          "click",
-          ".message-con__footer",
-          (event, $click) => {
-            domUtils.preventEvent(event);
-            const rectFiber = utils.getReactInstance($click).reactFiber;
-            if (!rectFiber) {
-              log.error("获取reactFiber失败");
-              qmsg.default.error("获取reactFiber失败");
-              return;
-            }
-            const musicId = rectFiber?.return?.return?.memoizedProps?.video?.musicId;
-            const url = DouYinUrlHandler.getMusicUrl(musicId);
-            window.open(url, "_blank");
-          },
-          { capture: true }
-        ).off,
-      ];
-    },
-    coverExcitingGraphicsAndText() {
-      log.info("覆盖精彩图文点击事件");
-      const result1 = domUtils.on(
-        document,
-        "click",
-        ".container .related-list-con .related-note-item",
-        (event, $click) => {
-          domUtils.preventEvent(event);
-          const rectFiber = utils.getReactInstance($click).reactFiber;
-          if (!rectFiber) {
-            log.error("获取reactFiber失败");
-            qmsg.default.error("获取reactFiber失败");
-            return;
-          }
-          const awemeId = (rectFiber?.return?.memoizedProps?.itemData)["awemeId"];
-          const url = DouYinUrlHandler.getNoteUrl(awemeId);
-          window.open(url, "_blank");
-        },
-        { capture: true }
-      );
-      const result2 = domUtils.on(document, "click", ".related-title-con", (event) => domUtils.preventEvent(event), {
-        capture: true,
-      });
-      return [result1.off, result2.off];
-    },
-  };
-  var block_default$1 =
-    "/* 顶部 打开看看 登录 */\r\n.page-reflow-challenge .header,\r\n/* 底部的 打开抖音App看更多内容 */\r\n.page-reflow-challenge .bottom-btn__con {\r\n  display: none !important;\r\n}\r\n\r\n.page-reflow-challenge {\r\n  padding-top: 0 !important;\r\n}\r\n";
-  var MDouYinShareChallenge = {
-    init() {
-      addStyle(block_default$1);
-      Panel.onceExec("m-dy-share-challenge-coverTopJump", () => {
-        return this.coverTopJump();
-      });
-      Panel.execMenuOnce("m-dy-share-challenge-coverVideoCard", () => {
-        return this.coverVideoCard();
-      });
-    },
-    coverTopJump() {
-      log.info("阻止上面区域点击跳转至下载页面");
-      domUtils.on(
-        document,
-        "click",
-        ".challenge-body",
-        (event) => {
-          domUtils.preventEvent(event);
-        },
-        {
-          capture: true,
-          overrideTarget: false,
-        }
-      );
-    },
-    coverVideoCard() {
-      log.info("覆盖视频卡片点击事件");
-      const callback = (event, $click) => {
-        domUtils.preventEvent(event);
-        const rectFiber = utils.getReactInstance($click).reactFiber;
-        if (!rectFiber) {
-          log.error("获取reactFiber失败");
-          qmsg.default.error("获取reactFiber失败");
-          return;
-        }
-        const currentList = (rectFiber?.return?.return?.return?.memoizedProps.listData)[rectFiber.index];
-        const url = DouYinUrlHandler.getVideoUrl(currentList["aweme_id"]);
-        window.open(url, "_blank");
-      };
-      return [
-        domUtils.on(document, "click", "#pagelet-worklist li.item", callback, {
-          capture: true,
-          overrideTarget: false,
-        }).off,
-      ];
-    },
-  };
-  var block_default =
-    "/* 顶部 打开App，发现更多内容 */\r\n.page-reflow-music .header,\r\n/* ↑屏蔽后的 顶部空白区域 */\r\n.page-reflow-music .banner-placeholder ,\r\n/* 底部 打开抖音App看更多内容 */\r\n.page-reflow-music .bottom-btn__con {\r\n  display: none !important;\r\n}\r\n";
-  var MDouYinShareMusic = {
-    init() {
-      addStyle(block_default);
-      Panel.execMenuOnce("m-dy-share-music-coverVideoCard", () => {
-        return this.coverVideoCard();
-      });
-    },
-    coverVideoCard() {
-      log.info("覆盖视频卡片点击事件");
-      const callback = (event, $click) => {
-        domUtils.preventEvent(event);
-        const rectFiber = utils.getReactInstance($click).reactFiber;
-        if (!rectFiber) {
-          log.error("获取reactFiber失败");
-          qmsg.default.error("获取reactFiber失败");
-          return;
-        }
-        const currentList = (rectFiber?.return?.return?.return?.memoizedProps.listData)[rectFiber.index];
-        const url = DouYinUrlHandler.getVideoUrl(currentList["aweme_id"]);
-        window.open(url, "_blank");
-      };
-      return [
-        domUtils.on(document, "click", "#pagelet-worklist li.item", callback, {
-          capture: true,
-          overrideTarget: false,
-        }).off,
-      ];
-    },
-  };
-  var MDouYin = {
-    init() {
-      if (MDouYinRouter.isShareUser()) {
-        log.info("M-Router: 分享用户");
-        MDouYinShareUser.init();
-      } else if (MDouYinRouter.isShareVideo()) {
-        log.info("M-Router: 分享视频");
-        MDouYinShareVideo.init();
-      } else if (MDouYinRouter.isShareNote()) {
-        log.info("M-Router: 分享笔记");
-        MDouYinShareNote.init();
-      } else if (MDouYinRouter.isShareChallenge()) {
-        log.info("M-Router: 分享话题");
-        MDouYinShareChallenge.init();
-      } else if (MDouYinRouter.isShareMusic()) {
-        log.info("M-Router: 分享音乐");
-        MDouYinShareMusic.init();
-      } else log.error("未知M-router: " + window.location.hostname);
     },
   };
   var UIDialogCode = (config) => {
@@ -15406,7 +14668,6 @@
                     void 0,
                     "该功能残缺，在部分区域内会失效或者导致功能异常"
                   ),
-                  UISwitch("initial-scale=1", "dy-initialScale", false, void 0, "可配合手机模式放大页面"),
                   UISwitch(
                     "移除<meta> apple-itunes-app",
                     "dy-apple-removeMetaAppleItunesApp",
@@ -15699,8 +14960,12 @@
                   UISelect(
                     "清晰度",
                     "chooseVideoDefinition",
-                    -2,
+                    -3,
                     [
+                      {
+                        text: "默认最高画质",
+                        value: -3,
+                      },
                       {
                         text: "超清 4K",
                         value: -2,
@@ -15735,7 +15000,7 @@
                       },
                     ],
                     void 0,
-                    "优先使用所选清晰度。当前视频不支持时选择可用的较低档位，均不可用时使用智能。"
+                    "默认最高画质：自动选择当前视频可用的最高档位。其它档位：优先使用所选清晰度，当前视频不支持时选择可用的较低档位，均不可用时使用智能。"
                   ),
                   UISwitch(
                     "解锁更高画质",
@@ -15849,40 +15114,6 @@
                 type: "container",
                 text: "",
                 views: [
-                  {
-                    type: "deepMenu",
-                    text: "手机模式",
-                    views: [
-                      {
-                        type: "container",
-                        text: "",
-                        views: [
-                          UISwitch("启用", "mobileMode", false, void 0),
-                          UISwitch(
-                            "自适应评论区",
-                            "changeCommentToBottom",
-                            true,
-                            void 0,
-                            "自动根据浏览器的显示调整评论区的位置"
-                          ),
-                          UISwitch(
-                            "修复进度条",
-                            "repairProgressBar",
-                            false,
-                            void 0,
-                            "修复移动端不能点击拖拽和定位进度的问题"
-                          ),
-                          UISwitch(
-                            "手势返回关闭评论区",
-                            "dy-video-gestureBackCloseComment",
-                            false,
-                            void 0,
-                            "浏览器手势返回时关闭评论区"
-                          ),
-                        ],
-                      },
-                    ],
-                  },
                   {
                     type: "deepMenu",
                     text: "解析下载",
@@ -17260,159 +16491,6 @@
       },
     ],
   };
-  var MPanelShareUserConfig = {
-    id: "m-panel-config-share-user",
-    title: "主页",
-    headerTitle: "/share/user<br />主页",
-    views: [
-      {
-        text: "",
-        type: "container",
-        views: [
-          {
-            text: "覆盖点击事件",
-            type: "deepMenu",
-            views: [
-              {
-                text: "",
-                type: "container",
-                views: [
-                  UISwitch("视频合集", "m-dy-share-user-coverPlayletList", true, void 0, "正确跳转视频合集页面"),
-                  UISwitch("视频列表", "m-dy-share-user-coverPostListContainer", true, void 0, "正确跳转视频页面"),
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  };
-  var MPanelShareNoteConfig = {
-    id: "m-panel-config-share-note",
-    title: "笔记",
-    headerTitle: "/share/note<br />笔记",
-    views: [
-      {
-        text: "",
-        type: "container",
-        views: [
-          {
-            text: "覆盖点击事件",
-            type: "deepMenu",
-            views: [
-              {
-                text: "",
-                type: "container",
-                views: [
-                  UISwitch(
-                    "精彩图文",
-                    "m-dy-share-note-coverExcitingGraphicsAndText",
-                    true,
-                    void 0,
-                    "正确跳转笔记页面"
-                  ),
-                  UISwitch("用户", "m-dy-share-note-coverUser", true, void 0, "正确跳转用户主页"),
-                  UISwitch("话题", "m-dy-share-note-coverHashTag", true, void 0, "正确跳转相关话题"),
-                  UISwitch("音乐", "m-dy-share-note-coverMusic", true, void 0, "正确跳转相关音乐"),
-                  UISwitch("相关推荐", "m-dy-share-note-coverRecommend", true, void 0, "正确跳转笔记页面"),
-                ],
-              },
-            ],
-          },
-          {
-            text: "屏蔽元素",
-            type: "deepMenu",
-            views: [
-              {
-                text: "",
-                type: "container",
-                views: [
-                  UISwitch("【屏蔽】评论", "m-dy-share-note-blockComment", false),
-                  UISwitch("【屏蔽】相关推荐", "m-dy-share-note-blockRecommend", false),
-                  UISwitch("【屏蔽】底部工具栏", "m-dy-share-note-blockFooterToobar", false),
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  };
-  var MPanelShareChallengeConfig = {
-    id: "m-panel-config-share-challenge",
-    title: "话题",
-    headerTitle: "/share/challenge<br />话题",
-    views: [
-      {
-        text: "",
-        type: "container",
-        views: [
-          {
-            text: "覆盖点击事件",
-            type: "deepMenu",
-            views: [
-              {
-                text: "",
-                type: "container",
-                views: [
-                  UISwitch("顶部区域", "m-dy-share-challenge-coverTopJump", true, void 0, "阻止跳转至下载页面"),
-                  UISwitch("视频卡片", "m-dy-share-challenge-coverVideoCard", true, void 0, "正确跳转视频页面"),
-                ],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  };
-  var MPanelShareVideoConfig = {
-    id: "m-panel-config-share-video",
-    title: "视频",
-    headerTitle: "/share/video<br />视频",
-    views: [
-      {
-        text: "",
-        type: "container",
-        views: [
-          {
-            text: "覆盖点击事件",
-            type: "deepMenu",
-            views: [
-              {
-                text: "",
-                type: "container",
-                views: [UISwitch("全局点击", "m-dy-share-video-coverGlobalClick", true, void 0, "阻止跳转至下载页")],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  };
-  var MPanelShareMusicConfig = {
-    id: "m-panel-config-share-music",
-    title: "音乐",
-    headerTitle: "/share/music<br />音乐",
-    views: [
-      {
-        text: "",
-        type: "container",
-        views: [
-          {
-            text: "覆盖点击事件",
-            type: "deepMenu",
-            views: [
-              {
-                text: "",
-                type: "container",
-                views: [UISwitch("视频卡片", "m-dy-share-music-coverVideoCard", true, void 0, "正确跳转视频页面")],
-              },
-            ],
-          },
-        ],
-      },
-    ],
-  };
   var PanelRecommendConfig = {
     id: "panel-config-recommend",
     title: "推荐",
@@ -17538,26 +16616,6 @@
     PanelChatConfig,
     PanelHotConfig,
   ]);
-  PanelContent.addContentConfig([
-    MPanelShareUserConfig,
-    MPanelShareNoteConfig,
-    MPanelShareChallengeConfig,
-    MPanelShareVideoConfig,
-    MPanelShareMusicConfig,
-  ]);
-  PanelMenu.addMenuOption({
-    key: "show_pops_m_panel_setting",
-    text: "⚙ 移动端设置",
-    autoReload: false,
-    isStoreValue: false,
-    showText(text) {
-      return text;
-    },
-    callback: () => {
-      Panel.showPanel(PanelContent.getConfig(1), `${Panel.$data.scriptName}-移动端设置`);
-    },
-  });
   Panel.init();
-  if (MDouYinRouter.isMDouYin()) MDouYin.init();
-  else DouYin.init();
+  DouYin.init();
 })(DOMUtils, pops, Utils, Qmsg);

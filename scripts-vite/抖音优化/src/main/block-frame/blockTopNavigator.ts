@@ -118,12 +118,6 @@ export const BlockTopNavigator = {
 			#douyin-right-container{
 				padding-top: 0px !important;
 			}
-			/* 兼容手机模式 */
-			@media screen and (max-width: 550px)  and (orientation: portrait) {
-				.is-mobile-pc{
-					--header-height: 0px !important;
-				}
-			}
 		`)
     );
     // 推荐视频的高度适配
