@@ -1,0 +1,22 @@
+@media screen and (orientation: portrait) {
+  #sliderVideo[data-e2e="feed-active-video"],
+  #slideMode[data-e2e="feed-active-video"] {
+    --comment-height: 60%;
+  }
+  /* 当前观看的视频 */
+  [data-e2e="feed-active-video"]:has([data-comment-show]) .playerContainer {
+    height: calc(100% - var(--comment-height)) !important;
+  }
+}
+/* 如果是小屏，则屏蔽以下组件 */
+@media screen and (orientation: portrait) and (max-height: 1024px) {
+  /* 评论区打开状态 */
+  [data-e2e="feed-active-video"]:has([data-comment-show]) {
+    /* 右侧工具栏 */
+    & .playerContainer .positionBox,
+    /* 底部信息区域 */
+    & .playerContainer .player-position-box-bottom {
+      display: none !important;
+    }
+  }
+}
