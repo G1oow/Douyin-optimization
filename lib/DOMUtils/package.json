@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json.schemastore.org/package.json",
+  "name": "@whitesev/domutils",
+  "version": "2.0.12",
+  "description": "适合在浏览器中操作DOM的常用工具类",
+  "keywords": [
+    "typescript",
+    "元素工具类"
+  ],
+  "license": "MIT",
+  "author": "WhiteSev",
+  "files": [
+    "dist",
+    "src",
+    "./index.ts"
+  ],
+  "type": "module",
+  "main": "dist/index.cjs.js",
+  "module": "dist/index.esm.js",
+  "types": "dist/types/index.d.ts",
+  "jsdelivr": "dist/index.umd.js",
+  "exports": {
+    "./package.json": "./package.json",
+    "./dist/*": "./dist/*",
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "import": "./dist/index.esm.js",
+      "require": "./dist/index.cjs.js"
+    }
+  },
+  "publishConfig": {
+    "registry": "https://registry.npmjs.org/"
+  },
+  "scripts": {
+    "lint": "oxlint .",
+    "lint:fix": "oxlint . --fix",
+    "format": "oxfmt . --write",
+    "dev": "vue-tsc --noEmit && vite --force",
+    "build": "pnpm run format && pnpm run lint && rollup -c"
+  },
+  "devDependencies": {
+    "@rollup/plugin-commonjs": "^29.0.3",
+    "@rollup/plugin-json": "^6.1.0",
+    "@rollup/plugin-node-resolve": "^16.0.3",
+    "@rollup/plugin-terser": "^1.0.0",
+    "@rollup/plugin-typescript": "^12.3.0",
+    "browserslist": "^4.29.3",
+    "caniuse-lite": "^1.0.30001815",
+    "oxfmt": "^0.73.0",
+    "oxlint": "1.88.0",
+    "rollup": "^4.64.6",
+    "rollup-plugin-clear": "^2.0.7",
+    "tslib": "^2.8.1",
+    "typescript": "^6.0.3"
+  }
+}

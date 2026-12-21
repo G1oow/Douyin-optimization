@@ -1,16 +1,28 @@
 {
-  "extends": "./../../script-components/components/tsconfig.base.json",
   "compilerOptions": {
-    "paths": {
-      "@/*": ["./src/*"],
-      "@lib/*": ["./../../lib/*"],
-      "@components/*": ["./../../script-components/components/src/*"]
-    }
+    "target": "esnext",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "useDefineForClassFields": true,
+    "strict": true,
+    //"noImplicitAny": true,
+    "jsx": "preserve",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "esModuleInterop": true,
+    "lib": ["esnext", "DOM"],
+    "allowJs": true,
+    "allowSyntheticDefaultImports": true,
+    "skipLibCheck": true,
+    "checkJs": false,
+    "noEmit": true,
+    "sourceMap": true,
+    "typeRoots": ["types"]
   },
+  "exclude": ["./vite.utils.mts"],
   "references": [
     {
       "path": "./tsconfig.node.json"
     }
-  ],
-  "include": ["src", "types", "./../../script-components/components/types/*.d.ts"]
+  ]
 }

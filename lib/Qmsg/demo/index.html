@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="zh">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Qmsg</title>
+    <script src="../dist/index.umd.js"></script>
+    <link rel="stylesheet" href="./css/index.css" />
+  </head>
+  <body>
+    <div class="box">
+      <div class="settings">
+        <button class="close-all">立即关闭全部实例</button>
+      </div>
+      <div class="types">
+        <button class="btn" data-type="info">info提示</button>
+        <button class="btn" data-type="error">error提示</button>
+        <button class="btn" data-type="success">success提示</button>
+        <button class="btn" data-type="warning">warning提示</button>
+        <button class="btn" data-type="loading">loading提示</button>
+      </div>
+      <div class="settings">
+        <button class="auto-close">自动关闭</button>
+        <button class="manually-close">手动关闭</button>
+        <button class="show-close">显示关闭按钮</button>
+        <button class="hide-close">隐藏关闭按钮</button>
+        <button class="show-reverse">逆反弹出</button>
+        <button class="close-show-reverse">正常弹出</button>
+      </div>
+      <div class="settings">
+        <button class="show-long-content-no-limit">显示长内容且不限制宽度</button>
+        <button class="show-long-content-wrap">显示长内容自动换行</button>
+        <button class="show-long-content-ellipsis">显示长内容自动换行省略号</button>
+        <button class="show-long-content-no-wrap">显示长内容但不换行</button>
+      </div>
+      <div class="settings">
+        <button class="show-icon">显示左边Icon</button>
+        <button class="close-show-icon">关闭显示左边Icon</button>
+      </div>
+      <div class="settings">
+        <button class="create-loading">显示loading提示</button>
+        <button class="change-loading-text">修改loading的文本</button>
+        <button class="change-loading-html">修改loading的超文本</button>
+        <button class="close-loading">关闭此loading</button>
+      </div>
+      <div class="settings">
+        <button class="set-show-maxnum-10">弹出10条信息（限制最多显示2条）</button>
+        <button class="set-show-maxnum-5">弹出10条信息（限制最多显示5条）</button>
+        <button class="info-max-99">弹出99+消息</button>
+      </div>
+      <div class="position">
+        <button class="set-position" data-position="topleft">左上显示</button>
+        <button class="set-position" data-position="top">顶部显示</button>
+        <button class="set-position" data-position="topright">右上显示</button>
+      </div>
+      <div class="position">
+        <button class="set-position" data-position="left">左边显示</button>
+        <button class="set-position" data-position="center">中间显示</button>
+        <button class="set-position" data-position="right">右边显示</button>
+      </div>
+      <div class="position">
+        <button class="set-position" data-position="bottomleft">左下显示</button>
+        <button class="set-position" data-position="bottom">底部显示</button>
+        <button class="set-position" data-position="bottomright">右下显示</button>
+      </div>
+    </div>
+    <script src="./js/index.js"></script>
+  </body>
+</html>

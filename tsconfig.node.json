@@ -1,4 +1,11 @@
 {
-  "extends": "./../../script-components/components/tsconfig.node.base.json",
-  "include": ["vite.config.ts", "./../../script-components/components/vite.config.base.mts", "./../../vite.utils.mts"]
+  "compilerOptions": {
+    "composite": true,
+    "module": "ESNext",
+    "target": "ESNext",
+    "moduleResolution": "bundler",
+    "types": ["node"],
+    "allowSyntheticDefaultImports": true
+  },
+  "include": ["vite.utils.mts"]
 }

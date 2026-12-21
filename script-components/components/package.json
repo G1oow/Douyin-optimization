@@ -1,0 +1,10 @@
+{
+  "name": "script-components",
+  "version": "1.0.0",
+  "private": true,
+  "description": "油猴脚本使用的通用组件",
+  "type": "module",
+  "scripts": {
+    "format": "oxfmt . --write --config ../../.oxfmtrc.jsonc"
+  }
+}
