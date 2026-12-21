@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         抖音优化
 // @namespace    https://github.com/G1oow/Douyin-optimization
-// @version      2026.12.21.13
+// @version      2026.12.21.14
 // @author       WhiteSevs
 // @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（默认最高画质、支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、自定义视频和评论区背景色、收藏音乐下载等
 // @license      GPL-3.0-only
@@ -9914,8 +9914,10 @@
     key: "MANUAL_SWITCH",
     preset: null,
     storageProto: null,
-    originalRemoveItem: null,
-    patchedRemoveItem: null,
+    sessionStorageRef: null,
+    originalMethods: null,
+    patchedMethods: null,
+    restoredTip: false,
     getStorage() {
       try {
         return _unsafeWindow.sessionStorage;
@@ -9923,73 +9925,138 @@
         return null;
       }
     },
+    readStored() {
+      const $storage = this.sessionStorageRef ?? this.getStorage();
+      if (!$storage) return null;
+      try {
+        const originals = this.originalMethods;
+        const raw = originals ? originals.getItem.call($storage, this.key) : $storage.getItem(this.key);
+        if (!raw) return null;
+        const data = JSON.parse(raw);
+        return data && typeof data === "object" ? data : null;
+      } catch {
+        return null;
+      }
+    },
     write() {
       if (!this.preset) return;
-      const $storage = this.getStorage();
+      const $storage = this.sessionStorageRef ?? this.getStorage();
       if (!$storage) return;
-      let current = {};
       try {
-        current = JSON.parse($storage.getItem(this.key) || "{}") || {};
+        const payload = JSON.stringify({
+          ...(this.readStored() ?? {}),
+          ...this.preset,
+          done: 1,
+        });
+        const originals = this.originalMethods;
+        if (originals) originals.setItem.call($storage, this.key, payload);
+        else $storage.setItem(this.key, payload);
       } catch {}
+    },
+    mergePreset(value) {
+      if (!this.preset) return value;
+      let data = {};
       try {
-        $storage.setItem(
-          this.key,
-          JSON.stringify({
-            ...current,
-            ...this.preset,
-            done: 1,
-          })
-        );
+        const parsed = value ? JSON.parse(value) : null;
+        if (parsed && typeof parsed === "object") data = parsed;
       } catch {}
+      const gearClarity = data["gearClarity"];
+      if (typeof gearClarity === "string" && gearClarity !== "") return value;
+      return JSON.stringify({
+        ...data,
+        ...this.preset,
+        done: 1,
+      });
     },
     install(preset) {
       this.preset = preset;
+      this.sessionStorageRef = this.getStorage();
       this.write();
       try {
         const $storageProto = _unsafeWindow.Storage?.prototype;
-        if (!$storageProto || typeof $storageProto.removeItem !== "function") return;
+        if (
+          !$storageProto ||
+          !this.sessionStorageRef ||
+          typeof $storageProto.getItem !== "function" ||
+          typeof $storageProto.setItem !== "function" ||
+          typeof $storageProto.clear !== "function"
+        )
+          return;
         if (
           this.storageProto === $storageProto &&
-          this.patchedRemoveItem &&
-          $storageProto.removeItem === this.patchedRemoveItem
+          this.patchedMethods &&
+          $storageProto.getItem === this.patchedMethods.getItem &&
+          $storageProto.removeItem === this.patchedMethods.removeItem
         )
           return;
         this.restoreHook();
-        const originalRemoveItem = $storageProto.removeItem;
+        const originalMethods = {
+          getItem: $storageProto.getItem,
+          setItem: $storageProto.setItem,
+          removeItem: $storageProto.removeItem,
+          clear: $storageProto.clear,
+        };
         const lock = this;
+        const patchedGetItem = function (key) {
+          const value = originalMethods.getItem.call(this, key);
+          if (key !== lock.key || this !== lock.sessionStorageRef) return value;
+          return lock.mergePreset(value) ?? value;
+        };
+        const patchedSetItem = function (key, value) {
+          if (key !== lock.key || this !== lock.sessionStorageRef)
+            return originalMethods.setItem.call(this, key, value);
+          return originalMethods.setItem.call(this, key, lock.mergePreset(value) ?? value);
+        };
         const patchedRemoveItem = function (key) {
-          if (key === lock.key) {
+          if (key === lock.key && this === lock.sessionStorageRef) {
             lock.write();
+            if (!lock.restoredTip) {
+              lock.restoredTip = true;
+              log.info(`页面清除了 ${lock.key}，已写回目标清晰度`);
+            }
             return;
           }
-          return originalRemoveItem.call(this, key);
+          return originalMethods.removeItem.call(this, key);
         };
+        const patchedClear = function () {
+          originalMethods.clear.call(this);
+          if (this === lock.sessionStorageRef) lock.write();
+        };
+        $storageProto.getItem = patchedGetItem;
+        $storageProto.setItem = patchedSetItem;
         $storageProto.removeItem = patchedRemoveItem;
+        $storageProto.clear = patchedClear;
         this.storageProto = $storageProto;
-        this.originalRemoveItem = originalRemoveItem;
-        this.patchedRemoveItem = patchedRemoveItem;
+        this.originalMethods = originalMethods;
+        this.patchedMethods = {
+          getItem: patchedGetItem,
+          setItem: patchedSetItem,
+          removeItem: patchedRemoveItem,
+          clear: patchedClear,
+        };
       } catch {}
     },
     restoreHook() {
-      if (
-        this.storageProto &&
-        this.originalRemoveItem &&
-        this.patchedRemoveItem &&
-        this.storageProto.removeItem === this.patchedRemoveItem
-      )
-        this.storageProto.removeItem = this.originalRemoveItem;
+      if (this.storageProto && this.originalMethods && this.patchedMethods) {
+        if (this.storageProto.getItem === this.patchedMethods.getItem) {
+          this.storageProto.getItem = this.originalMethods.getItem;
+          this.storageProto.setItem = this.originalMethods.setItem;
+          this.storageProto.removeItem = this.originalMethods.removeItem;
+          this.storageProto.clear = this.originalMethods.clear;
+        }
+      }
       this.storageProto = null;
-      this.originalRemoveItem = null;
-      this.patchedRemoveItem = null;
+      this.originalMethods = null;
+      this.patchedMethods = null;
     },
     uninstall(preset) {
       if (this.preset !== preset) return;
       this.preset = null;
       this.restoreHook();
-      const $storage = this.getStorage();
+      const $storage = this.sessionStorageRef ?? this.getStorage();
       if (!$storage) return;
       try {
-        const current = JSON.parse($storage.getItem(this.key) || "{}");
+        const current = this.readStored();
         if (current && current["gearClarity"] === preset.gearClarity && current["gearType"] === preset.gearType)
           $storage.removeItem(this.key);
       } catch {}
