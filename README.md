@@ -262,8 +262,9 @@ return !!result?.isFilter;
 
 ### CI 与发版
 
-- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：push / PR 到 `main` 时执行格式检查 → `vue-tsc --noEmit` → `pnpm build:all`，不上传产物。
+- [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：push 到 `dev` / `main`、PR 到 `dev` / `main` 时执行格式检查 → `vue-tsc --noEmit` → `pnpm build:all`，不上传产物。
 - [`.github/workflows/release.yml`](.github/workflows/release.yml)：推送 `v*` tag 时构建普通版与压缩版 → 从 `dist/抖音优化.meta.js` 读取 `@version` → 把 `scripts-vite/抖音优化/dist` 提交回 `main` → 创建或更新 GitHub Release 并上传 `抖音优化.user.js`、`抖音优化.min.user.js`、`抖音优化.meta.js`、`抖音优化.min.meta.js`。
+- 分支流程：`dev` 为日常开发分支（修改直接提交并推送），`main` 为稳定 / 发布分支；`dev` 通过 PR 合入 `main`，发版 tag 打在 `main` 上。
 
 ```bash
 git tag v2026.12.22

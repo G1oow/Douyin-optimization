@@ -10,7 +10,7 @@
 
 - 本仓库是 [WhiteSevs/TamperMonkeyScript](https://github.com/WhiteSevs/TamperMonkeyScript) 中 `scripts-vite/抖音优化` 的**独立二开副本**，已把该脚本依赖的共享代码与构建基础设施一并内联，可脱离原 monorepo 独立安装依赖与构建。
 - 来源快照：`WhiteSevs/TamperMonkeyScript@d72ea4b6ad763137d5983f121de4301cd15e280a` 的 `scripts-vite/抖音优化` 目录。
-- 约定：远端只有 **`main`** 一个分支，**不设 `dev` 分支**。所有提交直接进入 `main`；禁止新建其它分支并推送。
+- 分支约定：长期分支为 **`main`**（稳定 / 发布）与 **`dev`**（日常开发）。日常修改直接提交并推送到 `dev`；`dev` 通过 PR 合入 `main`。禁止直接在 `main` 上修改或直推，不新建、不推送其他长期分支。
 
 ---
 
@@ -109,7 +109,7 @@ pnpm install
 
 ## 7. Git 与协作
 
-- **分支**：只有 `main`，日常提交直接进 `main`，不创建、不推送其它分支。
+- **分支**：长期分支只有 `main`（稳定 / 发布）与 `dev`（日常开发）。日常源码改动直接在 `dev` 上提交并推送，不新建、不推送其他长期分支；禁止直接在 `main` 上修改或直推。发版时先发起 `dev` → `main` 的 PR，合入后再在 `main` 上打 tag。
 - 提交信息：Conventional Commits（`type(scope): description`），描述默认中文，例如 `fix(抖音优化): ...`、`chore: ...`。
 - 作者身份用本机 `gitconfig`，不要覆盖 `--author` / `user.name`。
 - 不要提交：`node_modules`、`*.meta.local.user.js`、`vite.config.ts.timestamp*`、编辑器目录。
@@ -148,7 +148,7 @@ git diff FETCH_HEAD -- scripts-vite/抖音优化
 
 | 工作流 | 触发 | 做什么 |
 | --- | --- | --- |
-| `.github/workflows/ci.yml` | push `main`、PR 到 `main` | 安装依赖 → `oxfmt --check` 格式检查 → `vue-tsc --noEmit` → `pnpm build:all` 构建校验（不上传任何产物） |
+| `.github/workflows/ci.yml` | push `dev` / `main`、PR 到 `dev` / `main` | 安装依赖 → `oxfmt --check` 格式检查 → `vue-tsc --noEmit` → `pnpm build:all` 构建校验（不上传任何产物） |
 | `.github/workflows/release.yml` | push tag `v*` | `pnpm build:all` → 读取产物的 `@version` → 把 `scripts-vite/抖音优化/dist` 提交回 `main` → 创建/更新 GitHub Release 并上传 4 个产物附件 |
 
 发版流程：
@@ -158,6 +158,7 @@ git tag v2026.12.22
 git push origin v2026.12.22
 ```
 
+- 发版前先把 `dev` 通过 PR 合入 `main`（禁止从 `dev` 直推 `main`）；`release.yml` 只接受位于 `main` 上的 tag，并只把 `dist/` 回写到 `main`。
 - tag 只是发布标记；用户脚本的版本号仍由构建脚本按 `yyyy.MM.dd[.HH]` 自动生成（读 `main` 上 `dist/抖音优化.meta.js` 的上一个版本），实际值写在 Release 标题与正文里。建议 tag 用 `v<日期>` 与之一致，同日多次发版会自动升为 4 段版本。
 - Release 附件：`抖音优化.user.js`、`抖音优化.min.user.js`、`抖音优化.meta.js`、`抖音优化.min.meta.js`；同时产物会作为 `dist/` 提交进 `main`，raw/jsDelivr 安装链路保持可用。
 - 由 `GITHUB_TOKEN` 推送的回写提交**不会**再触发 CI（GitHub 限制），因此回写后无需等待校验。
