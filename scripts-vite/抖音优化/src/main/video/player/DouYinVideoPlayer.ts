@@ -50,6 +50,57 @@ type DouYinQualityPreset = {
 type DouYinStorageMethods = Pick<Storage, "getItem" | "setItem" | "removeItem" | "clear">;
 
 /**
+ * 清晰度档位在播放器原生协议中的预设（key 为 gearClarity）
+ */
+const DouYinQualityPresetByClarity: Record<string, DouYinQualityPreset> = {
+  "20": { gearClarity: "20", qualityType: 72, gearName: "超清 4K", gearType: -2 },
+  "10": { gearClarity: "10", qualityType: 7, gearName: "超清 2K", gearType: -1 },
+  "5": { gearClarity: "5", qualityType: 1, gearName: "高清 1080P", gearType: 1 },
+  "4": { gearClarity: "4", qualityType: 10, gearName: "高清 720P", gearType: 2 },
+  "3": { gearClarity: "3", qualityType: 20, gearName: "标清 540P", gearType: 3 },
+  "2": { gearClarity: "2", qualityType: 21, gearName: "极速", gearType: 4 },
+};
+
+/**
+ * 各清晰度档位对应的真实码流 gearName（与页面 ClarityMap 保持一致）
+ *
+ * 页面会读取当前视频的 bitRateList，把其中的 gearName 列表写入
+ * sessionStorage 的 MANUAL_SWITCH.clarityReal，用于判断当前视频实际支持哪些清晰度。
+ */
+const DouYinClarityRealMap: Record<string, string[]> = {
+  "2": [
+    "adapt_lower_540_2",
+    "adapt_lowest_540_2",
+    "adapt_lower_540_1",
+    "adapt_lowest_540_1",
+    "lower_540_0",
+    "normal_480_0",
+    "normal_360_0",
+    "adapt_low_540_0",
+    "low_480_0",
+    "low_360_0",
+  ],
+  "3": [
+    "adapt_540_2",
+    "adapt_540_1",
+    "normal_540_0",
+    "adapt_lower_540_2",
+    "adapt_lowest_540_2",
+    "adapt_lower_540_1",
+    "adapt_lowest_540_1",
+    "lower_540_0",
+    "normal_480_0",
+    "normal_360_0",
+    "low_540_0",
+  ],
+  "4": ["adapt_lowest_720_2", "adapt_lowest_720_1", "normal_720_0", "low_720_0"],
+  "5": ["adapt_lowest_1080_1", "normal_1440_0", "normal_1080_0"],
+  "10": ["adapt_lowest_1440_1", "adapt_lower_1440_1"],
+  "20": ["adapt_lowest_4_1", "adapt_lower_4_1"],
+  "30": ["adapt_lowest_hdr_4_1"],
+};
+
+/**
  * 播放器清晰度锁定（写入 sessionStorage 的 MANUAL_SWITCH）
  *
  * 抖音播放器在构建播放配置时会读取 MANUAL_SWITCH 的 gearType：
@@ -62,7 +113,14 @@ type DouYinStorageMethods = Pick<Storage, "getItem" | "setItem" | "removeItem" |
  */
 const DouYinQualityLock = {
   key: "MANUAL_SWITCH",
-  preset: null as DouYinQualityPreset | null,
+  /**
+   * 脚本设置里选择的目标档位
+   */
+  targetPreset: null as DouYinQualityPreset | null,
+  /**
+   * 结合当前视频真实可用码流解析出的实际生效档位
+   */
+  effectivePreset: null as DouYinQualityPreset | null,
   storageProto: null as Storage | null,
   sessionStorageRef: null as Storage | null,
   originalMethods: null as DouYinStorageMethods | null,
@@ -95,14 +153,56 @@ const DouYinQualityLock = {
     }
   },
   /**
-   * 写入当前目标档位，保留其它字段（如页面写入的 clarityReal）
+   * 根据当前视频的真实码流（clarityReal）解析实际生效档位
+   *
+   * 目标档位在页面可选项里不存在时（如视频实际最高只有 720P），按页面自身的
+   * 兜底规则退到实际可用的档位，避免把不可用的 gearType 强塞给播放器。
+   */
+  resolvePreset(data: Record<string, unknown> | null): DouYinQualityPreset {
+    const targetPreset = this.targetPreset!;
+    const clarityReal = data?.["clarityReal"];
+    if (!Array.isArray(clarityReal) || clarityReal.length === 0) return targetPreset;
+    const gearNameList = clarityReal.filter((item): item is string => typeof item === "string");
+    if (gearNameList.length === 0) return targetPreset;
+    const isAvailable = (gearClarity: string) => {
+      const gearNamePatternList = DouYinClarityRealMap[gearClarity];
+      if (!gearNamePatternList) return false;
+      return gearNameList.some((gearName) => gearNamePatternList.includes(gearName));
+    };
+    if (isAvailable(targetPreset.gearClarity)) return targetPreset;
+    const availableClarityList = Object.keys(DouYinQualityPresetByClarity).filter((gearClarity) =>
+      isAvailable(gearClarity)
+    );
+    if (availableClarityList.length === 0) return targetPreset;
+    const targetClarity = Number(targetPreset.gearClarity);
+    // 优先选择不高于目标档位的最高可用档位
+    const lowerClarityList = availableClarityList
+      .filter((gearClarity) => Number(gearClarity) < targetClarity)
+      .sort((left, right) => Number(right) - Number(left));
+    if (lowerClarityList.length > 0) {
+      return DouYinQualityPresetByClarity[lowerClarityList[0]];
+    }
+    // 目标档位低于全部可用档位时，选择可用档位中最低的一档（与页面兜底规则一致）
+    const upperClarityList = availableClarityList
+      .filter((gearClarity) => Number(gearClarity) > targetClarity)
+      .sort((left, right) => Number(left) - Number(right));
+    if (upperClarityList.length > 0) {
+      return DouYinQualityPresetByClarity[upperClarityList[0]];
+    }
+    return targetPreset;
+  },
+  /**
+   * 写入当前生效档位，保留其它字段（如页面写入的 clarityReal）
    */
   write() {
-    if (!this.preset) return;
+    if (!this.targetPreset) return;
     const $storage = this.sessionStorageRef ?? this.getStorage();
     if (!$storage) return;
     try {
-      const payload = JSON.stringify({ ...(this.readStored() ?? {}), ...this.preset, done: 1 });
+      const stored = this.readStored();
+      const effectivePreset = this.resolvePreset(stored);
+      this.effectivePreset = effectivePreset;
+      const payload = JSON.stringify({ ...(stored ?? {}), ...effectivePreset, done: 1 });
       const originals = this.originalMethods;
       if (originals) {
         originals.setItem.call($storage, this.key, payload);
@@ -112,26 +212,38 @@ const DouYinQualityLock = {
     } catch {}
   },
   /**
-   * 把页面写入（或缺失）的数据补全为目标档位
+   * 把页面写入（或缺失）的数据补全为实际生效档位
    *
-   * 页面/用户显式写入了 gearClarity（如手动选择了「智能」）时原样保留。
+   * 页面/用户显式写入了其它 gearClarity（如手动选择了「智能」）时原样保留；
+   * 若写入的是脚本注入的目标档位/当前生效档位，则按当前视频真实支持的档位重新解析。
    */
   mergePreset(value: string | null): string | null {
-    if (!this.preset) return value;
+    if (!this.targetPreset) return value;
     let data: Record<string, unknown> = {};
     try {
       const parsed = value ? (JSON.parse(value) as unknown) : null;
       if (parsed && typeof parsed === "object") data = parsed as Record<string, unknown>;
     } catch {}
+    const stored = this.readStored();
     const gearClarity = data["gearClarity"];
-    if (typeof gearClarity === "string" && gearClarity !== "") return value;
-    return JSON.stringify({ ...data, ...this.preset, done: 1 });
+    const isScriptPreset =
+      typeof gearClarity !== "string" ||
+      gearClarity === "" ||
+      gearClarity === this.targetPreset.gearClarity ||
+      gearClarity === this.effectivePreset?.gearClarity;
+    if (!isScriptPreset) return value;
+    const clarityDataSource = Array.isArray(data["clarityReal"]) ? data : stored;
+    const effectivePreset = this.resolvePreset(clarityDataSource);
+    this.effectivePreset = effectivePreset;
+    const mergedData = Object.keys(data).length > 0 ? data : (stored ?? {});
+    return JSON.stringify({ ...mergedData, ...effectivePreset, done: 1 });
   },
   /**
    * 应用目标档位并拦截页面对 MANUAL_SWITCH 的读写
    */
   install(preset: DouYinQualityPreset) {
-    this.preset = preset;
+    this.targetPreset = preset;
+    this.effectivePreset = null;
     this.sessionStorageRef = this.getStorage();
     this.write();
     try {
@@ -219,14 +331,20 @@ const DouYinQualityLock = {
    * 解除锁定
    */
   uninstall(preset: DouYinQualityPreset) {
-    if (this.preset !== preset) return;
-    this.preset = null;
+    if (this.targetPreset !== preset) return;
+    const effectivePreset = this.effectivePreset;
+    this.targetPreset = null;
+    this.effectivePreset = null;
     this.restoreHook();
     const $storage = this.sessionStorageRef ?? this.getStorage();
     if (!$storage) return;
     try {
       const current = this.readStored();
-      if (current && current["gearClarity"] === preset.gearClarity && current["gearType"] === preset.gearType) {
+      const effectiveList = [preset, effectivePreset].filter((item): item is DouYinQualityPreset => item != null);
+      const isApplied = effectiveList.some(
+        (item) => current && current["gearClarity"] === item.gearClarity && current["gearType"] === item.gearType
+      );
+      if (current && isApplied) {
         $storage.removeItem(this.key);
       }
     } catch {}
@@ -564,14 +682,14 @@ export const DouYinVideoPlayer = {
   chooseQuality(mode: number) {
     const qualityMode = Number(mode);
     const qualityPresetList: Record<number, DouYinQualityPreset> = {
-      [-3]: { gearClarity: "20", qualityType: 72, gearName: "超清 4K", gearType: -2 },
-      [-2]: { gearClarity: "20", qualityType: 72, gearName: "超清 4K", gearType: -2 },
-      [-1]: { gearClarity: "10", qualityType: 7, gearName: "超清 2K", gearType: -1 },
+      [-3]: DouYinQualityPresetByClarity["20"],
+      [-2]: DouYinQualityPresetByClarity["20"],
+      [-1]: DouYinQualityPresetByClarity["10"],
       [0]: { gearClarity: "0", qualityType: 0, gearName: "智能", gearType: 0 },
-      [1]: { gearClarity: "5", qualityType: 1, gearName: "高清 1080P", gearType: 1 },
-      [2]: { gearClarity: "4", qualityType: 10, gearName: "高清 720P", gearType: 2 },
-      [3]: { gearClarity: "3", qualityType: 20, gearName: "标清 540P", gearType: 3 },
-      [4]: { gearClarity: "2", qualityType: 21, gearName: "极速", gearType: 4 },
+      [1]: DouYinQualityPresetByClarity["5"],
+      [2]: DouYinQualityPresetByClarity["4"],
+      [3]: DouYinQualityPresetByClarity["3"],
+      [4]: DouYinQualityPresetByClarity["2"],
     };
     const preset = qualityPresetList[qualityMode];
     if (!preset) return;
