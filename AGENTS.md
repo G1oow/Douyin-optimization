@@ -142,3 +142,24 @@ git diff FETCH_HEAD -- scripts-vite/抖音优化
 - ❌ 只为「更现代」就把对象命名空间重构成 class
 - ❌ 面板 `key` 与 `execMenu` 的 `key` 不一致（功能静默失效）
 - ❌ 移动 `lib/`、`script-components/`、`vite.utils.mts` 的目录层级
+---
+
+## 9. CI 与发版（GitHub Actions）
+
+| 工作流 | 触发 | 做什么 |
+| --- | --- | --- |
+| `.github/workflows/ci.yml` | push `main`、PR 到 `main` | 安装依赖 → `oxfmt --check` 格式检查 → `vue-tsc --noEmit` → `pnpm build:all` 构建校验（不上传任何产物） |
+| `.github/workflows/release.yml` | push tag `v*` | `pnpm build:all` → 读取产物的 `@version` → 把 `scripts-vite/抖音优化/dist` 提交回 `main` → 创建/更新 GitHub Release 并上传 4 个产物附件 |
+
+发版流程：
+
+```bash
+git tag v2026.12.22
+git push origin v2026.12.22
+```
+
+- tag 只是发布标记；用户脚本的版本号仍由构建脚本按 `yyyy.MM.dd[.HH]` 自动生成（读 `main` 上 `dist/抖音优化.meta.js` 的上一个版本），实际值写在 Release 标题与正文里。建议 tag 用 `v<日期>` 与之一致，同日多次发版会自动升为 4 段版本。
+- Release 附件：`抖音优化.user.js`、`抖音优化.min.user.js`、`抖音优化.meta.js`、`抖音优化.min.meta.js`；同时产物会作为 `dist/` 提交进 `main`，raw/jsDelivr 安装链路保持可用。
+- 由 `GITHUB_TOKEN` 推送的回写提交**不会**再触发 CI（GitHub 限制），因此回写后无需等待校验。
+- 两个工作流都先执行 `git config --global core.autocrlf true`：`.oxfmtrc.jsonc` 要求 `endOfLine: crlf`，而仓库索引里存的是 LF，不设该配置会导致 Linux runner 上格式检查/回写出现整文件差异。
+- workflow 里不要直接跑 `npx vite build`，一律走 `pnpm build` / `pnpm build:all`（见第 3 节）。

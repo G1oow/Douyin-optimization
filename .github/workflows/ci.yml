@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: 格式 / 类型 / 构建校验
+    runs-on: ubuntu-latest
+    steps:
+      # oxfmt 配置 endOfLine: crlf，仓库索引存 LF；先开 autocrlf 让检出与格式化结果一致
+      - name: 配置 git（CRLF 检出）
+        run: git config --global core.autocrlf true
+
+      - name: 检出仓库
+        uses: actions/checkout@v4
+
+      # 不写 version，pnpm/action-setup 会读取 package.json 的 packageManager 字段
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 格式检查
+        run: pnpm --filter ./scripts-vite/抖音优化 exec oxfmt . --check --config ./../../.oxfmtrc.jsonc
+
+      - name: 类型检查
+        run: pnpm --filter ./scripts-vite/抖音优化 exec vue-tsc --noEmit
+
+      - name: 构建校验
+        run: pnpm build:all

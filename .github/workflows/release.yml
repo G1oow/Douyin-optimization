@@ -1,0 +1,116 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+env:
+  PROJECT_DIR: scripts-vite/抖音优化
+
+jobs:
+  release:
+    name: 构建并发布
+    runs-on: ubuntu-latest
+    steps:
+      # oxfmt 配置 endOfLine: crlf，仓库索引存 LF；先开 autocrlf 让检出与回写都保持仓库一致性
+      - name: 配置 git（CRLF 检出）
+        run: git config --global core.autocrlf true
+
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          # 完整历史：读取 dist 目录里的上一个 @version 用于版本号递增
+          fetch-depth: 0
+
+      - name: 安装 pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: 安装 Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 构建（普通 + 压缩）
+        run: pnpm build:all
+
+      - name: 读取构建版本
+        id: version
+        run: |
+          version="$(grep -m1 '^// @version' "$PROJECT_DIR/dist/抖音优化.meta.js" | awk '{print $3}')"
+          if [ -z "$version" ]; then
+            echo "::error::未能从 $PROJECT_DIR/dist/抖音优化.meta.js 读取 @version"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "构建版本：$version"
+
+      - name: 生成发布说明
+        env:
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          prev_tag="$(git tag --list 'v*' --sort=-creatordate | grep -vx "$TAG" | head -n1 || true)"
+          if [ -n "$prev_tag" ]; then
+            changes="$(git log --pretty='- %s' "$prev_tag..HEAD")"
+            range="自 $prev_tag"
+          else
+            changes="$(git log --pretty='- %s' -n 30)"
+            range="最近 30 条提交"
+          fi
+          {
+            printf '## 抖音优化 %s\n\n' "$VERSION"
+            printf -- '- 构建版本（@version）：`%s`，tag：`%s`\n' "$VERSION" "$TAG"
+            printf -- '- 安装：下载本 Release 附件里的 `抖音优化.user.js` 或 `抖音优化.min.user.js` 拖入油猴管理器\n'
+            printf -- '- 产物同步提交在 `main` 的 `%s/dist/`\n\n' "$PROJECT_DIR"
+            printf '### 变更（%s）\n\n' "$range"
+            printf '%s\n' "$changes"
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: 把构建产物提交回 main
+        run: |
+          git fetch origin main
+          git merge-base --is-ancestor HEAD origin/main || {
+            echo "::error::当前 tag 的提交不在 main 分支上，无法回写 dist"
+            exit 1
+          }
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "$PROJECT_DIR/dist"
+          if git diff --cached --quiet; then
+            echo "dist 无变化，跳过提交"
+            exit 0
+          fi
+          git commit -m "chore(release): 更新构建产物 ${{ steps.version.outputs.version }}"
+          # tag 提交若非 main 顶端，把 dist 提交挪到 main 顶上再推送
+          git rebase origin/main
+          git push origin HEAD:main
+
+      - name: 创建 / 更新 Release 并上传产物
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          assets=(
+            "$PROJECT_DIR/dist/抖音优化.user.js"
+            "$PROJECT_DIR/dist/抖音优化.min.user.js"
+            "$PROJECT_DIR/dist/抖音优化.meta.js"
+            "$PROJECT_DIR/dist/抖音优化.min.meta.js"
+          )
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG 已存在，补传产物"
+            gh release upload "$TAG" "${assets[@]}" --clobber
+          else
+            gh release create "$TAG" "${assets[@]}" \
+              --title "抖音优化 $VERSION" \
+              --notes-file release-notes.md
+          fi
