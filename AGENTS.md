@@ -116,15 +116,17 @@ pnpm install
 - 提交前自查：`pnpm install` 后 `pnpm check`（或 `pnpm build`）通过；改动了设置项时同步更新 `README.md`。
 - 不要直接修改 `lib/` 与 `script-components/` 之外的复制来源；`lib/` 中的第三方库为构建期快照。
 
-### 与上游同步
+### 远端与上游对照
+
+- `origin` 与 `upstream` 都指向本仓库（`G1oow/Douyin-optimization`），不配置指向原始 monorepo 的远端。
+- 需要对照或同步原始仓库时，临时指定仓库地址即可，无需添加远端：
 
 ```bash
-git remote -v            # origin = 本仓库；upstream = WhiteSevs/TamperMonkeyScript
-git fetch upstream
-git diff upstream/d72ea4b6ad763137d5983f121de4301cd15e280a -- scripts-vite/抖音优化
+git fetch https://github.com/WhiteSevs/TamperMonkeyScript.git d72ea4b6ad763137d5983f121de4301cd15e280a
+git diff FETCH_HEAD -- scripts-vite/抖音优化
 ```
 
-同步上游改动时**只取 `scripts-vite/抖音优化` 目录**（`git checkout upstream/d72ea4b6... -- scripts-vite/抖音优化` 后按需合并）；共享基础设施（`lib/`、`script-components/`、`vite.utils.mts`、`.oxfmtrc.jsonc`）如需更新，同样从上游对应路径取，并保持第 2 节的层级不变。
+同步原始仓库改动时**只取 `scripts-vite/抖音优化` 目录**（`git checkout FETCH_HEAD -- scripts-vite/抖音优化` 后按需合并）；共享基础设施（`lib/`、`script-components/`、`vite.utils.mts`、`.oxfmtrc.jsonc`）如需更新，同样从原始仓库对应路径取，并保持第 2 节的层级不变。
 
 ---
 
