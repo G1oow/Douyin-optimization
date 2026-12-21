@@ -369,6 +369,8 @@ const GenerateUserConfig = async (option: {
       local: () => GetLib("showdown", true),
     },
     "Element-Plus": {
+      // externalGlobals 的 key 会用 import-meta-resolve 解析，Linux 大小写敏感，这里显式指向真实包名
+      importName: "element-plus",
       cdn: async () => {
         const url = await GetLib("element-plus", false);
         return isMinify ? url : url.replace("min.js", "js");

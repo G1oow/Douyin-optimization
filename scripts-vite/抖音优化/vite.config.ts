@@ -7,6 +7,8 @@ const pkg = utils.getPackageJSON();
 
 const userConfig = await GenerateUserConfig({
   projectDirName: utils.dirName,
+  // 显式声明 git 中的项目路径，避免 Linux 上 split("\\") 失效导致读不到历史版本号
+  gitProjectPath: "scripts-vite/抖音优化",
   monkeyOption: {
     userscript: {
       name: "抖音优化",
