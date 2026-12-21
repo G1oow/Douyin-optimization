@@ -47,21 +47,49 @@ type DouYinQualityPreset = {
   gearType: number;
 };
 
+type DouYinStorageMethods = Pick<Storage, "getItem" | "setItem" | "removeItem" | "clear">;
+
 /**
  * 播放器清晰度锁定（写入 sessionStorage 的 MANUAL_SWITCH）
  *
- * 抖音页面初始化时会 removeItem 清除 MANUAL_SWITCH，这里拦截清除并在需要时写回目标档位，
- * 播放器在首次加载视频前即可读取到目标清晰度，无需模拟点击清晰度菜单。
+ * 抖音播放器在构建播放配置时会读取 MANUAL_SWITCH 的 gearType：
+ * + gearType 有值（非 0）时关闭「智能」画质自适应（DASH 码率自适应）
+ * + 缺失或为 0 时按「智能」处理并开启动态码率，表现为画面抖动、码率与亮度周期性变动
+ *
+ * 页面挂载时会 removeItem 清除 MANUAL_SWITCH，播放器随后还会把当前视频的 clarityReal
+ * 单独写回该键（不含 gearType），因此这里同时拦截 getItem / setItem / removeItem / clear，
+ * 保证播放器读取到的始终是目标档位。
  */
 const DouYinQualityLock = {
   key: "MANUAL_SWITCH",
   preset: null as DouYinQualityPreset | null,
   storageProto: null as Storage | null,
-  originalRemoveItem: null as Storage["removeItem"] | null,
-  patchedRemoveItem: null as Storage["removeItem"] | null,
+  sessionStorageRef: null as Storage | null,
+  originalMethods: null as DouYinStorageMethods | null,
+  patchedMethods: null as DouYinStorageMethods | null,
+  /**
+   * 是否已经提示过页面清除 MANUAL_SWITCH
+   */
+  restoredTip: false,
   getStorage(): Storage | null {
     try {
       return unsafeWindow.sessionStorage;
+    } catch {
+      return null;
+    }
+  },
+  /**
+   * 读取页面写入的原始数据（绕过当前拦截）
+   */
+  readStored(): Record<string, unknown> | null {
+    const $storage = this.sessionStorageRef ?? this.getStorage();
+    if (!$storage) return null;
+    try {
+      const originals = this.originalMethods;
+      const raw = originals ? originals.getItem.call($storage, this.key) : $storage.getItem(this.key);
+      if (!raw) return null;
+      const data = JSON.parse(raw) as unknown;
+      return data && typeof data === "object" ? (data as Record<string, unknown>) : null;
     } catch {
       return null;
     }
@@ -71,61 +99,121 @@ const DouYinQualityLock = {
    */
   write() {
     if (!this.preset) return;
-    const $storage = this.getStorage();
+    const $storage = this.sessionStorageRef ?? this.getStorage();
     if (!$storage) return;
-    let current: Record<string, unknown> = {};
     try {
-      current = (JSON.parse($storage.getItem(this.key) || "{}") as Record<string, unknown>) || {};
-    } catch {}
-    try {
-      $storage.setItem(this.key, JSON.stringify({ ...current, ...this.preset, done: 1 }));
+      const payload = JSON.stringify({ ...(this.readStored() ?? {}), ...this.preset, done: 1 });
+      const originals = this.originalMethods;
+      if (originals) {
+        originals.setItem.call($storage, this.key, payload);
+      } else {
+        $storage.setItem(this.key, payload);
+      }
     } catch {}
   },
   /**
-   * 应用目标档位并拦截页面清除 MANUAL_SWITCH
+   * 把页面写入（或缺失）的数据补全为目标档位
+   *
+   * 页面/用户显式写入了 gearClarity（如手动选择了「智能」）时原样保留。
+   */
+  mergePreset(value: string | null): string | null {
+    if (!this.preset) return value;
+    let data: Record<string, unknown> = {};
+    try {
+      const parsed = value ? (JSON.parse(value) as unknown) : null;
+      if (parsed && typeof parsed === "object") data = parsed as Record<string, unknown>;
+    } catch {}
+    const gearClarity = data["gearClarity"];
+    if (typeof gearClarity === "string" && gearClarity !== "") return value;
+    return JSON.stringify({ ...data, ...this.preset, done: 1 });
+  },
+  /**
+   * 应用目标档位并拦截页面对 MANUAL_SWITCH 的读写
    */
   install(preset: DouYinQualityPreset) {
     this.preset = preset;
+    this.sessionStorageRef = this.getStorage();
     this.write();
     try {
       const $storageProto = unsafeWindow.Storage?.prototype;
-      if (!$storageProto || typeof $storageProto.removeItem !== "function") return;
+      if (
+        !$storageProto ||
+        !this.sessionStorageRef ||
+        typeof $storageProto.getItem !== "function" ||
+        typeof $storageProto.setItem !== "function" ||
+        typeof $storageProto.clear !== "function"
+      ) {
+        return;
+      }
       if (
         this.storageProto === $storageProto &&
-        this.patchedRemoveItem &&
-        $storageProto.removeItem === this.patchedRemoveItem
+        this.patchedMethods &&
+        $storageProto.getItem === this.patchedMethods.getItem &&
+        $storageProto.removeItem === this.patchedMethods.removeItem
       ) {
         return;
       }
       this.restoreHook();
-      const originalRemoveItem = $storageProto.removeItem;
+      const originalMethods: DouYinStorageMethods = {
+        getItem: $storageProto.getItem,
+        setItem: $storageProto.setItem,
+        removeItem: $storageProto.removeItem,
+        clear: $storageProto.clear,
+      };
       const lock = this;
+      const patchedGetItem = function (this: Storage, key: string) {
+        const value = originalMethods.getItem.call(this, key);
+        if (key !== lock.key || this !== lock.sessionStorageRef) return value;
+        return lock.mergePreset(value) ?? value;
+      };
+      const patchedSetItem = function (this: Storage, key: string, value: string) {
+        if (key !== lock.key || this !== lock.sessionStorageRef) {
+          return originalMethods.setItem.call(this, key, value);
+        }
+        return originalMethods.setItem.call(this, key, lock.mergePreset(value) ?? value);
+      };
       const patchedRemoveItem = function (this: Storage, key: string) {
         // 页面挂载时会清除 MANUAL_SWITCH，这里拦截并写回目标清晰度
-        if (key === lock.key) {
+        if (key === lock.key && this === lock.sessionStorageRef) {
           lock.write();
+          if (!lock.restoredTip) {
+            lock.restoredTip = true;
+            log.info(`页面清除了 ${lock.key}，已写回目标清晰度`);
+          }
           return;
         }
-        return originalRemoveItem.call(this, key);
+        return originalMethods.removeItem.call(this, key);
       };
+      const patchedClear = function (this: Storage) {
+        originalMethods.clear.call(this);
+        if (this === lock.sessionStorageRef) lock.write();
+      };
+      $storageProto.getItem = patchedGetItem;
+      $storageProto.setItem = patchedSetItem;
       $storageProto.removeItem = patchedRemoveItem;
+      $storageProto.clear = patchedClear;
       this.storageProto = $storageProto;
-      this.originalRemoveItem = originalRemoveItem;
-      this.patchedRemoveItem = patchedRemoveItem;
+      this.originalMethods = originalMethods;
+      this.patchedMethods = {
+        getItem: patchedGetItem,
+        setItem: patchedSetItem,
+        removeItem: patchedRemoveItem,
+        clear: patchedClear,
+      };
     } catch {}
   },
   restoreHook() {
-    if (
-      this.storageProto &&
-      this.originalRemoveItem &&
-      this.patchedRemoveItem &&
-      this.storageProto.removeItem === this.patchedRemoveItem
-    ) {
-      this.storageProto.removeItem = this.originalRemoveItem;
+    if (this.storageProto && this.originalMethods && this.patchedMethods) {
+      if (this.storageProto.getItem === this.patchedMethods.getItem) {
+        this.storageProto.getItem = this.originalMethods.getItem;
+        this.storageProto.setItem = this.originalMethods.setItem;
+        this.storageProto.removeItem = this.originalMethods.removeItem;
+        this.storageProto.clear = this.originalMethods.clear;
+      }
     }
     this.storageProto = null;
-    this.originalRemoveItem = null;
-    this.patchedRemoveItem = null;
+    this.originalMethods = null;
+    this.patchedMethods = null;
   },
   /**
    * 解除锁定
@@ -134,10 +222,10 @@ const DouYinQualityLock = {
     if (this.preset !== preset) return;
     this.preset = null;
     this.restoreHook();
-    const $storage = this.getStorage();
+    const $storage = this.sessionStorageRef ?? this.getStorage();
     if (!$storage) return;
     try {
-      const current = JSON.parse($storage.getItem(this.key) || "{}") as Record<string, unknown>;
+      const current = this.readStored();
       if (current && current["gearClarity"] === preset.gearClarity && current["gearType"] === preset.gearType) {
         $storage.removeItem(this.key);
       }
