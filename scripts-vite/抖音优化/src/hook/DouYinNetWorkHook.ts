@@ -70,6 +70,41 @@ export const DouYinNetWorkHook = {
    */
   hookVideoQuality() {
     log.info(`篡改显示视频清晰度，让其显示最高清晰度`);
+    // 提前写入 HEVC 支持标记（IS_SUPPORT_HEVC_TEST_1）
+    //
+    // 抖音播放器初始化时会读取该标记：AB 的 noStartedDowngrade 开启时，未检测到 pure_support 只会生成
+    // H.264 清晰度列表，而 4K / 2K 码流均为 H.265，会被直接过滤掉，导致首次打开有 4K 的视频仍按 1080P 起播；
+    // 页面自带的 DetectHevcFrame 要等首屏播放后才写入检测结果，赶不上播放器首次初始化。
+    // 因此这里在浏览器原生支持 HEVC 解码时提前写入支持标记，让播放器首次初始化就带上 4K / 2K 清晰度。
+    try {
+      type HevcSupportStore = { is_support?: boolean; pure_support?: boolean };
+      const storageKey = "IS_SUPPORT_HEVC_TEST_1";
+      const rawStored = unsafeWindow.localStorage.getItem(storageKey);
+      let stored: HevcSupportStore | null = null;
+      if (rawStored) {
+        try {
+          stored = JSON.parse(rawStored) as HevcSupportStore;
+        } catch {}
+      }
+      if (stored?.pure_support !== true) {
+        const mediaSource = unsafeWindow.MediaSource;
+        const isHevcSupported =
+          typeof mediaSource?.isTypeSupported === "function" &&
+          [
+            'video/mp4;codecs="hev1.1.6.L120.90"',
+            'video/mp4;codecs="hev1.2.4.L120.90"',
+            'video/mp4;codecs="hev1.3.E.L120.90"',
+            'video/mp4;codecs="hev1.4.10.L120.90"',
+          ].some((type: string) => mediaSource.isTypeSupported(type));
+        if (isHevcSupported) {
+          unsafeWindow.localStorage.setItem(
+            storageKey,
+            JSON.stringify({ has_detect: true, is_support: true, pure_support: true })
+          );
+          log.info("已提前写入 HEVC 支持标记，避免首次加载 4K 视频回退到 1080P");
+        }
+      }
+    } catch {}
     hookEdgeHevcWarmup(unsafeWindow);
 
     const FAKE_RENDERER = "NVIDIA GeForce RTX 4080/PCIe/SSE2";
