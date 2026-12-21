@@ -25,6 +25,126 @@ import { DouYinVideoPlayerShortCut } from "./DouYinVideoPlayerShortCut";
  */
 export type VideoPlayerRate = "0.75" | "1" | "1.25" | "1.5" | "1.75" | "2" | "3";
 
+/**
+ * 清晰度档位在播放器原生协议中的取值
+ */
+type DouYinQualityPreset = {
+  /**
+   * 清晰度按钮显示的档位标识
+   */
+  gearClarity: string;
+  /**
+   * 默认清晰度值
+   */
+  qualityType: number;
+  /**
+   * 清晰度名称
+   */
+  gearName: string;
+  /**
+   * 清晰度档位
+   */
+  gearType: number;
+};
+
+/**
+ * 播放器清晰度锁定（写入 sessionStorage 的 MANUAL_SWITCH）
+ *
+ * 抖音页面初始化时会 removeItem 清除 MANUAL_SWITCH，这里拦截清除并在需要时写回目标档位，
+ * 播放器在首次加载视频前即可读取到目标清晰度，无需模拟点击清晰度菜单。
+ */
+const DouYinQualityLock = {
+  key: "MANUAL_SWITCH",
+  preset: null as DouYinQualityPreset | null,
+  storageProto: null as Storage | null,
+  originalRemoveItem: null as Storage["removeItem"] | null,
+  patchedRemoveItem: null as Storage["removeItem"] | null,
+  getStorage(): Storage | null {
+    try {
+      return unsafeWindow.sessionStorage;
+    } catch {
+      return null;
+    }
+  },
+  /**
+   * 写入当前目标档位，保留其它字段（如页面写入的 clarityReal）
+   */
+  write() {
+    if (!this.preset) return;
+    const $storage = this.getStorage();
+    if (!$storage) return;
+    let current: Record<string, unknown> = {};
+    try {
+      current = (JSON.parse($storage.getItem(this.key) || "{}") as Record<string, unknown>) || {};
+    } catch {}
+    try {
+      $storage.setItem(this.key, JSON.stringify({ ...current, ...this.preset, done: 1 }));
+    } catch {}
+  },
+  /**
+   * 应用目标档位并拦截页面清除 MANUAL_SWITCH
+   */
+  install(preset: DouYinQualityPreset) {
+    this.preset = preset;
+    this.write();
+    try {
+      const $storageProto = unsafeWindow.Storage?.prototype;
+      if (!$storageProto || typeof $storageProto.removeItem !== "function") return;
+      if (
+        this.storageProto === $storageProto &&
+        this.patchedRemoveItem &&
+        $storageProto.removeItem === this.patchedRemoveItem
+      ) {
+        return;
+      }
+      this.restoreHook();
+      const originalRemoveItem = $storageProto.removeItem;
+      const lock = this;
+      const patchedRemoveItem = function (this: Storage, key: string) {
+        // 页面挂载时会清除 MANUAL_SWITCH，这里拦截并写回目标清晰度
+        if (key === lock.key) {
+          lock.write();
+          return;
+        }
+        return originalRemoveItem.call(this, key);
+      };
+      $storageProto.removeItem = patchedRemoveItem;
+      this.storageProto = $storageProto;
+      this.originalRemoveItem = originalRemoveItem;
+      this.patchedRemoveItem = patchedRemoveItem;
+    } catch {}
+  },
+  restoreHook() {
+    if (
+      this.storageProto &&
+      this.originalRemoveItem &&
+      this.patchedRemoveItem &&
+      this.storageProto.removeItem === this.patchedRemoveItem
+    ) {
+      this.storageProto.removeItem = this.originalRemoveItem;
+    }
+    this.storageProto = null;
+    this.originalRemoveItem = null;
+    this.patchedRemoveItem = null;
+  },
+  /**
+   * 解除锁定
+   */
+  uninstall(preset: DouYinQualityPreset) {
+    if (this.preset !== preset) return;
+    this.preset = null;
+    this.restoreHook();
+    const $storage = this.getStorage();
+    if (!$storage) return;
+    try {
+      const current = JSON.parse($storage.getItem(this.key) || "{}") as Record<string, unknown>;
+      if (current && current["gearClarity"] === preset.gearClarity && current["gearType"] === preset.gearType) {
+        $storage.removeItem(this.key);
+      }
+    } catch {}
+  },
+};
+
 export const DouYinVideoPlayer = {
   $flag: {
     isWaitEnterFullScreen: false,
@@ -346,227 +466,85 @@ export const DouYinVideoPlayer = {
     return listener.off;
   },
   /**
-   * 按当前视频可用的档位选择清晰度
+   * 通过播放器原生清晰度协议（sessionStorage 的 MANUAL_SWITCH）设置清晰度
+   *
+   * 抖音页面初始化时会 removeItem 清除 MANUAL_SWITCH，这里拦截清除并在需要时写回目标档位，
+   * 播放器在首次加载视频前即可读取到目标清晰度；若脚本注入较晚、播放器已按默认清晰度起播，
+   * 则尝试用原生清晰度菜单补一次切档。
    * @param mode 设置面板保存的档位，-3 为默认最高画质，0 为智能，-999 为无
    */
   chooseQuality(mode: number) {
     const qualityMode = Number(mode);
-    const isHighestQuality = qualityMode === -3;
-    const maxHeight = isHighestQuality
-      ? Number.POSITIVE_INFINITY
-      : (
-          {
-            [-2]: 2160,
-            [-1]: 1440,
-            0: 0,
-            1: 1080,
-            2: 720,
-            3: 540,
-            4: 360,
-          } as Partial<Record<number, number>>
-        )[qualityMode];
-    if (maxHeight == null) return;
+    const qualityPresetList: Record<number, DouYinQualityPreset> = {
+      [-3]: { gearClarity: "20", qualityType: 72, gearName: "超清 4K", gearType: -2 },
+      [-2]: { gearClarity: "20", qualityType: 72, gearName: "超清 4K", gearType: -2 },
+      [-1]: { gearClarity: "10", qualityType: 7, gearName: "超清 2K", gearType: -1 },
+      [0]: { gearClarity: "0", qualityType: 0, gearName: "智能", gearType: 0 },
+      [1]: { gearClarity: "5", qualityType: 1, gearName: "高清 1080P", gearType: 1 },
+      [2]: { gearClarity: "4", qualityType: 10, gearName: "高清 720P", gearType: 2 },
+      [3]: { gearClarity: "3", qualityType: 20, gearName: "标清 540P", gearType: 3 },
+      [4]: { gearClarity: "2", qualityType: 21, gearName: "极速", gearType: 4 },
+    };
+    const preset = qualityPresetList[qualityMode];
+    if (!preset) return;
 
-    const menuSelector = "xg-icon.xgplayer-playclarity-setting, dy-icon.douyin-player-playclarity-setting";
-    const optionSelectors = [".gear .virtual > .item", ".gear .virtual .item", ".gear .item"];
-    const namedHeights = new Map([
-      ["2K", 1440],
-      ["4K", 2160],
-      ["8K", 4320],
-      ["高清", 1080],
-      ["标清", 540],
-      ["清晰", 720],
-      ["流畅", 540],
-      ["极速", 360],
-      ["智能", 0],
-      ["自动", 0],
-    ]);
-    const normalizeText = (text: string | null | undefined) => (text ?? "").replace(/\s+/g, " ").trim();
-    const getHeight = (label: string) => {
-      const pixels = /(\d{3,4})\s*P\b/i.exec(label);
-      if (pixels) return Number(pixels[1]);
-      const kilo = /\b([248])\s*K\b/i.exec(label);
-      return namedHeights.get(kilo ? kilo[1] + "K" : label) ?? -1;
-    };
-    const isAvailable = ($item: HTMLElement) =>
-      !$item.matches('[disabled], [aria-disabled="true"], .disabled') &&
-      !$('.login, .loginV2, [aria-disabled="true"]', $item) &&
-      !/登录|会员专享|付费/.test($item.textContent ?? "");
-    const isSelected = ($item: HTMLElement) =>
-      $item.classList.contains("selected") ||
-      $item.getAttribute("aria-selected") === "true" ||
-      $item.getAttribute("aria-checked") === "true" ||
-      !!$item.querySelector(".selected");
+    DouYinQualityLock.install(preset);
 
-    const getActiveMenu = () => {
-      const candidates: { menu: HTMLElement; $video: HTMLVideoElement; $slide: HTMLElement; visible: boolean }[] = [];
-      for (const { $el: $video, nodeCenterX, nodeCenterY } of DouYinElementUtil.getInViewVideo()) {
-        const $player = $video.closest<HTMLElement>(".xgplayer, .douyin-player, .basePlayerContainer");
-        if (!$player || $player.closest('[data-e2e="feed-live"]')) continue;
-        const $menu = $<HTMLElement>(menuSelector, $player);
-        if (!$menu) continue;
-        const $slide =
-          $player.closest<HTMLElement>('[data-e2e="feed-active-video"], [data-e2e="video-detail"], .sliderVideo') ??
-          $player;
-        const $point = document.elementFromPoint(nodeCenterX, nodeCenterY);
-        candidates.push({ menu: $menu, $video, $slide, visible: !!$point && $slide.contains($point) });
+    let applyTimer: number | undefined;
+    let applyCount = 0;
+    const applyToCurrentVideo = () => {
+      applyTimer = undefined;
+      if (this.applyQualityToCurrentVideo(preset.gearName)) return;
+      if (applyCount++ < 20) {
+        applyTimer = window.setTimeout(applyToCurrentVideo, 300);
       }
-      // 优先当前播放的视频，其次可见的视频，避免被登录弹窗等遮挡时完全不生效。
-      return (
-        candidates.find(
-          (item) => item.visible && (item.$slide.matches('[data-e2e="feed-active-video"]') || !item.$video.paused)
-        )?.menu ??
-        candidates.find((item) => item.visible)?.menu ??
-        candidates.find((item) => !item.$video.paused)?.menu ??
-        candidates[0]?.menu
-      );
     };
+    applyToCurrentVideo();
 
-    type QualityOption = {
-      $item: HTMLElement;
-      label: string;
-      height: number;
-      hdr: boolean;
-      index: number;
-    };
-    const getOptions = ($menu: HTMLElement): QualityOption[] => {
-      const $player = $menu.closest<HTMLElement>(".xgplayer, .douyin-player, .basePlayerContainer");
-      for (const optionSelector of optionSelectors) {
-        const $items = $$<HTMLElement>(optionSelector, $menu);
-        const $optionItems = $items.length ? $items : $player ? $$<HTMLElement>(optionSelector, $player) : [];
-        if (!$optionItems.length) continue;
-        return $optionItems.filter(isAvailable).map(($item, index) => {
-          const label = normalizeText($item.textContent);
-          return {
-            $item,
-            label,
-            height: getHeight(label),
-            hdr: /HDR/i.test(label),
-            index,
-          };
-        });
-      }
-      return [];
-    };
-    // 同分辨率优先选择普通档，智能排在固定档位之后。
-    const sortByQuality = (options: QualityOption[]) =>
-      [...options].sort((a, b) => b.height - a.height || Number(a.hdr) - Number(b.hdr) || a.index - b.index);
-    const pickQuality = (options: QualityOption[]) => {
-      if (!options.length) return;
-      const isSmart = (option: QualityOption) => option.height === 0 || /智能|自动/.test(option.label);
-      if (isHighestQuality) {
-        const fixed = options.filter((option) => !isSmart(option));
-        const candidates = fixed.length ? fixed : options;
-        // 菜单按画质从高到低排列，首个标签无法识别时按菜单顺序取最高档。
-        if (candidates[0].height < 0) return candidates[0];
-        const known = candidates.filter((option) => option.height > 0);
-        return known.length ? sortByQuality(known)[0] : candidates[0];
-      }
-      if (qualityMode === 0) return options.find(isSmart);
-      return sortByQuality(options.filter((option) => option.height >= 0 && option.height <= maxHeight))[0];
-    };
-
-    type QualityClip = {
-      menu: HTMLElement;
-      key: string;
-      manual: boolean;
-      target: string;
-      selected: string;
-      attempts: number;
-      retryAt: number;
-    };
-    let clip: QualityClip | undefined;
-    const getClip = ($menu: HTMLElement) => {
-      // 两种播放器都在此类名中携带视频 ID 和挂载时间，可识别复用同一节点的下一条视频。
-      const key =
-        Array.from($menu.classList).find((name) => name.includes("playclarity-setting-unique-")) ??
-        $menu.closest("[data-e2e-vid]")?.getAttribute("data-e2e-vid") ??
-        location.href;
-      if (clip?.menu !== $menu || clip.key !== key) {
-        clip = { menu: $menu, key, manual: false, target: "", selected: "", attempts: 0, retryAt: 0 };
-      }
-      return clip;
-    };
-    const apply = () => {
-      if (document.hidden) return;
-      const $menu = getActiveMenu();
-      if (!$menu) return;
-      const current = getClip($menu);
-      if (current.manual) return;
-
-      const options = getOptions($menu);
-      if (!options.length) return;
-      const best = pickQuality(options);
-      if (!best) return;
-      const selectedLabel = options.find((option) => isSelected(option.$item))?.label ?? "";
-      if (selectedLabel !== current.selected) {
-        // 切换视频或播放器重置清晰度时，重新开始尝试。
-        current.selected = selectedLabel;
-        current.attempts = 0;
-        current.retryAt = 0;
-      }
-      if (selectedLabel === best.label) {
-        current.target = best.label;
-        current.attempts = 0;
-        current.retryAt = 0;
-        return;
-      }
-      if (current.target !== best.label) {
-        current.target = best.label;
-        current.attempts = 0;
-        current.retryAt = 0;
-      }
-      const now = performance.now();
-      if (current.attempts > 0 && now < current.retryAt) return;
-      if (current.attempts >= 12 || now < current.retryAt) return;
-      current.attempts++;
-      current.retryAt = now + Math.min(5000, 1000 * 2 ** Math.min(current.attempts - 1, 3));
-      best.$item.click();
-    };
-
-    let menuClickTimer: number | undefined;
-    const manual = DOMUtils.on(
-      document,
-      "click",
-      optionSelectors.join(", "),
-      (event, $item) => {
-        if (!event.isTrusted) return;
-        const $menu = $item.closest<HTMLElement>(menuSelector);
-        if ($menu && isAvailable($item)) getClip($menu).manual = true;
-      },
-      { capture: true, overrideTarget: false }
-    );
-    const menuClick = DOMUtils.on(
-      document,
-      "click",
-      menuSelector,
-      () => {
-        // 清晰度菜单项可能要在打开菜单后才挂载，此时立即重试一次。
-        if (menuClickTimer != null) window.clearTimeout(menuClickTimer);
-        menuClickTimer = window.setTimeout(() => {
-          menuClickTimer = undefined;
-          apply();
-        }, 60);
-      },
-      { capture: true, overrideTarget: false }
-    );
-    const playing = DOMUtils.on(document, "playing", apply, { capture: true });
-    const loaded = DOMUtils.on(document, ["loadedmetadata", "canplay", "durationchange"], apply, { capture: true });
-    const visibility = DOMUtils.on(document, "visibilitychange", apply);
-    apply();
-    // 清晰度菜单可能晚于 playing 事件挂载，暂停时也可能重建。
-    const timer = window.setInterval(apply, 1000);
     return [
-      manual.off,
-      menuClick.off,
-      playing.off,
-      loaded.off,
-      visibility.off,
       () => {
-        if (menuClickTimer != null) window.clearTimeout(menuClickTimer);
-        window.clearInterval(timer);
+        if (applyTimer != null) window.clearTimeout(applyTimer);
+        DouYinQualityLock.uninstall(preset);
       },
     ];
+  },
+  /**
+   * 立即将清晰度应用到当前视频（协议未生效或切换设置后作为兜底）
+   * @param gearName 目标清晰度名称
+   */
+  applyQualityToCurrentVideo(gearName: string) {
+    const menuSelector = "xg-icon.xgplayer-playclarity-setting, dy-icon.douyin-player-playclarity-setting";
+    const optionSelector = ".gear .virtual > .item, .gear .virtual .item, .gear .item";
+    let fallbackItem: HTMLElement | undefined;
+    for (const { $el: $video } of DouYinElementUtil.getInViewVideo()) {
+      const $player = $video.closest<HTMLElement>(".xgplayer, .douyin-player, .basePlayerContainer");
+      if (!$player || $player.closest('[data-e2e="feed-live"]')) continue;
+      const $menu = $<HTMLElement>(menuSelector, $player);
+      if (!$menu) continue;
+      const $slide =
+        $player.closest<HTMLElement>('[data-e2e="feed-active-video"], [data-e2e="video-detail"], .sliderVideo') ??
+        $player;
+      const $item = $$<HTMLElement>(optionSelector, $menu).find(($option) => {
+        const label = ($option.textContent ?? "").replace(/\s+/g, " ").trim();
+        return (
+          label.startsWith(gearName) &&
+          !$option.matches('[disabled], [aria-disabled="true"], .disabled') &&
+          !$('.login, .loginV2, [aria-disabled="true"]', $option) &&
+          !/登录|会员专享|付费/.test(label)
+        );
+      });
+      if (!$item) continue;
+      if ($slide.matches('[data-e2e="feed-active-video"]') || !$video.paused) {
+        if (!$item.classList.contains("selected")) $item.click();
+        return true;
+      }
+      fallbackItem ??= $item;
+    }
+    if (fallbackItem) {
+      if (!fallbackItem.classList.contains("selected")) fallbackItem.click();
+      return true;
+    }
+    return false;
   },
   /**
    * 选择视频倍速

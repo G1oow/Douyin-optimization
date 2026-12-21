@@ -9908,6 +9908,91 @@
       };
     },
   };
+  var DouYinQualityLock = {
+    key: "MANUAL_SWITCH",
+    preset: null,
+    storageProto: null,
+    originalRemoveItem: null,
+    patchedRemoveItem: null,
+    getStorage() {
+      try {
+        return _unsafeWindow.sessionStorage;
+      } catch {
+        return null;
+      }
+    },
+    write() {
+      if (!this.preset) return;
+      const $storage = this.getStorage();
+      if (!$storage) return;
+      let current = {};
+      try {
+        current = JSON.parse($storage.getItem(this.key) || "{}") || {};
+      } catch {}
+      try {
+        $storage.setItem(
+          this.key,
+          JSON.stringify({
+            ...current,
+            ...this.preset,
+            done: 1,
+          })
+        );
+      } catch {}
+    },
+    install(preset) {
+      this.preset = preset;
+      this.write();
+      try {
+        const $storageProto = _unsafeWindow.Storage?.prototype;
+        if (!$storageProto || typeof $storageProto.removeItem !== "function") return;
+        if (
+          this.storageProto === $storageProto &&
+          this.patchedRemoveItem &&
+          $storageProto.removeItem === this.patchedRemoveItem
+        )
+          return;
+        this.restoreHook();
+        const originalRemoveItem = $storageProto.removeItem;
+        const lock = this;
+        const patchedRemoveItem = function (key) {
+          if (key === lock.key) {
+            lock.write();
+            return;
+          }
+          return originalRemoveItem.call(this, key);
+        };
+        $storageProto.removeItem = patchedRemoveItem;
+        this.storageProto = $storageProto;
+        this.originalRemoveItem = originalRemoveItem;
+        this.patchedRemoveItem = patchedRemoveItem;
+      } catch {}
+    },
+    restoreHook() {
+      if (
+        this.storageProto &&
+        this.originalRemoveItem &&
+        this.patchedRemoveItem &&
+        this.storageProto.removeItem === this.patchedRemoveItem
+      )
+        this.storageProto.removeItem = this.originalRemoveItem;
+      this.storageProto = null;
+      this.originalRemoveItem = null;
+      this.patchedRemoveItem = null;
+    },
+    uninstall(preset) {
+      if (this.preset !== preset) return;
+      this.preset = null;
+      this.restoreHook();
+      const $storage = this.getStorage();
+      if (!$storage) return;
+      try {
+        const current = JSON.parse($storage.getItem(this.key) || "{}");
+        if (current && current["gearClarity"] === preset.gearClarity && current["gearType"] === preset.gearType)
+          $storage.removeItem(this.key);
+      } catch {}
+    },
+  };
   var DouYinVideoPlayer = {
     $flag: { isWaitEnterFullScreen: false },
     init() {
@@ -10147,208 +10232,105 @@
     },
     chooseQuality(mode) {
       const qualityMode = Number(mode);
-      const isHighestQuality = qualityMode === -3;
-      const maxHeight = isHighestQuality
-        ? Number.POSITIVE_INFINITY
-        : {
-            [-2]: 2160,
-            [-1]: 1440,
-            0: 0,
-            1: 1080,
-            2: 720,
-            3: 540,
-            4: 360,
-          }[qualityMode];
-      if (maxHeight == null) return;
-      const menuSelector = "xg-icon.xgplayer-playclarity-setting, dy-icon.douyin-player-playclarity-setting";
-      const optionSelectors = [".gear .virtual > .item", ".gear .virtual .item", ".gear .item"];
-      const namedHeights = new Map([
-        ["2K", 1440],
-        ["4K", 2160],
-        ["8K", 4320],
-        ["高清", 1080],
-        ["标清", 540],
-        ["清晰", 720],
-        ["流畅", 540],
-        ["极速", 360],
-        ["智能", 0],
-        ["自动", 0],
-      ]);
-      const normalizeText = (text) => (text ?? "").replace(/\s+/g, " ").trim();
-      const getHeight = (label) => {
-        const pixels = /(\d{3,4})\s*P\b/i.exec(label);
-        if (pixels) return Number(pixels[1]);
-        const kilo = /\b([248])\s*K\b/i.exec(label);
-        return namedHeights.get(kilo ? kilo[1] + "K" : label) ?? -1;
-      };
-      const isAvailable = ($item) =>
-        !$item.matches('[disabled], [aria-disabled="true"], .disabled') &&
-        !$('.login, .loginV2, [aria-disabled="true"]', $item) &&
-        !/登录|会员专享|付费/.test($item.textContent ?? "");
-      const isSelected = ($item) =>
-        $item.classList.contains("selected") ||
-        $item.getAttribute("aria-selected") === "true" ||
-        $item.getAttribute("aria-checked") === "true" ||
-        !!$item.querySelector(".selected");
-      const getActiveMenu = () => {
-        const candidates = [];
-        for (const { $el: $video, nodeCenterX, nodeCenterY } of DouYinElementUtil.getInViewVideo()) {
-          const $player = $video.closest(".xgplayer, .douyin-player, .basePlayerContainer");
-          if (!$player || $player.closest('[data-e2e="feed-live"]')) continue;
-          const $menu = $(menuSelector, $player);
-          if (!$menu) continue;
-          const $slide =
-            $player.closest('[data-e2e="feed-active-video"], [data-e2e="video-detail"], .sliderVideo') ?? $player;
-          const $point = document.elementFromPoint(nodeCenterX, nodeCenterY);
-          candidates.push({
-            menu: $menu,
-            $video,
-            $slide,
-            visible: !!$point && $slide.contains($point),
-          });
-        }
-        return (
-          candidates.find(
-            (item) => item.visible && (item.$slide.matches('[data-e2e="feed-active-video"]') || !item.$video.paused)
-          )?.menu ??
-          candidates.find((item) => item.visible)?.menu ??
-          candidates.find((item) => !item.$video.paused)?.menu ??
-          candidates[0]?.menu
-        );
-      };
-      const getOptions = ($menu) => {
-        const $player = $menu.closest(".xgplayer, .douyin-player, .basePlayerContainer");
-        for (const optionSelector of optionSelectors) {
-          const $items = $$(optionSelector, $menu);
-          const $optionItems = $items.length ? $items : $player ? $$(optionSelector, $player) : [];
-          if (!$optionItems.length) continue;
-          return $optionItems.filter(isAvailable).map(($item, index) => {
-            const label = normalizeText($item.textContent);
-            return {
-              $item,
-              label,
-              height: getHeight(label),
-              hdr: /HDR/i.test(label),
-              index,
-            };
-          });
-        }
-        return [];
-      };
-      const sortByQuality = (options) =>
-        [...options].sort((a, b) => b.height - a.height || Number(a.hdr) - Number(b.hdr) || a.index - b.index);
-      const pickQuality = (options) => {
-        if (!options.length) return;
-        const isSmart = (option) => option.height === 0 || /智能|自动/.test(option.label);
-        if (isHighestQuality) {
-          const fixed = options.filter((option) => !isSmart(option));
-          const candidates = fixed.length ? fixed : options;
-          if (candidates[0].height < 0) return candidates[0];
-          const known = candidates.filter((option) => option.height > 0);
-          return known.length ? sortByQuality(known)[0] : candidates[0];
-        }
-        if (qualityMode === 0) return options.find(isSmart);
-        return sortByQuality(options.filter((option) => option.height >= 0 && option.height <= maxHeight))[0];
-      };
-      let clip;
-      const getClip = ($menu) => {
-        const key =
-          Array.from($menu.classList).find((name) => name.includes("playclarity-setting-unique-")) ??
-          $menu.closest("[data-e2e-vid]")?.getAttribute("data-e2e-vid") ??
-          location.href;
-        if (clip?.menu !== $menu || clip.key !== key)
-          clip = {
-            menu: $menu,
-            key,
-            manual: false,
-            target: "",
-            selected: "",
-            attempts: 0,
-            retryAt: 0,
-          };
-        return clip;
-      };
-      const apply = () => {
-        if (document.hidden) return;
-        const $menu = getActiveMenu();
-        if (!$menu) return;
-        const current = getClip($menu);
-        if (current.manual) return;
-        const options = getOptions($menu);
-        if (!options.length) return;
-        const best = pickQuality(options);
-        if (!best) return;
-        const selectedLabel = options.find((option) => isSelected(option.$item))?.label ?? "";
-        if (selectedLabel !== current.selected) {
-          current.selected = selectedLabel;
-          current.attempts = 0;
-          current.retryAt = 0;
-        }
-        if (selectedLabel === best.label) {
-          current.target = best.label;
-          current.attempts = 0;
-          current.retryAt = 0;
-          return;
-        }
-        if (current.target !== best.label) {
-          current.target = best.label;
-          current.attempts = 0;
-          current.retryAt = 0;
-        }
-        const now = performance.now();
-        if (current.attempts > 0 && now < current.retryAt) return;
-        if (current.attempts >= 12 || now < current.retryAt) return;
-        current.attempts++;
-        current.retryAt = now + Math.min(5e3, 1e3 * 2 ** Math.min(current.attempts - 1, 3));
-        best.$item.click();
-      };
-      let menuClickTimer;
-      const manual = domUtils.on(
-        document,
-        "click",
-        optionSelectors.join(", "),
-        (event, $item) => {
-          if (!event.isTrusted) return;
-          const $menu = $item.closest(menuSelector);
-          if ($menu && isAvailable($item)) getClip($menu).manual = true;
+      const preset = {
+        [-3]: {
+          gearClarity: "20",
+          qualityType: 72,
+          gearName: "超清 4K",
+          gearType: -2,
         },
-        {
-          capture: true,
-          overrideTarget: false,
-        }
-      );
-      const menuClick = domUtils.on(
-        document,
-        "click",
-        menuSelector,
-        () => {
-          if (menuClickTimer != null) window.clearTimeout(menuClickTimer);
-          menuClickTimer = window.setTimeout(() => {
-            menuClickTimer = void 0;
-            apply();
-          }, 60);
+        [-2]: {
+          gearClarity: "20",
+          qualityType: 72,
+          gearName: "超清 4K",
+          gearType: -2,
         },
-        {
-          capture: true,
-          overrideTarget: false,
-        }
-      );
-      const playing = domUtils.on(document, "playing", apply, { capture: true });
-      const loaded = domUtils.on(document, ["loadedmetadata", "canplay", "durationchange"], apply, { capture: true });
-      const visibility = domUtils.on(document, "visibilitychange", apply);
-      apply();
-      const timer = window.setInterval(apply, 1e3);
+        [-1]: {
+          gearClarity: "10",
+          qualityType: 7,
+          gearName: "超清 2K",
+          gearType: -1,
+        },
+        [0]: {
+          gearClarity: "0",
+          qualityType: 0,
+          gearName: "智能",
+          gearType: 0,
+        },
+        [1]: {
+          gearClarity: "5",
+          qualityType: 1,
+          gearName: "高清 1080P",
+          gearType: 1,
+        },
+        [2]: {
+          gearClarity: "4",
+          qualityType: 10,
+          gearName: "高清 720P",
+          gearType: 2,
+        },
+        [3]: {
+          gearClarity: "3",
+          qualityType: 20,
+          gearName: "标清 540P",
+          gearType: 3,
+        },
+        [4]: {
+          gearClarity: "2",
+          qualityType: 21,
+          gearName: "极速",
+          gearType: 4,
+        },
+      }[qualityMode];
+      if (!preset) return;
+      DouYinQualityLock.install(preset);
+      let applyTimer;
+      let applyCount = 0;
+      const applyToCurrentVideo = () => {
+        applyTimer = void 0;
+        if (this.applyQualityToCurrentVideo(preset.gearName)) return;
+        if (applyCount++ < 20) applyTimer = window.setTimeout(applyToCurrentVideo, 300);
+      };
+      applyToCurrentVideo();
       return [
-        manual.off,
-        menuClick.off,
-        playing.off,
-        loaded.off,
-        visibility.off,
         () => {
-          if (menuClickTimer != null) window.clearTimeout(menuClickTimer);
-          window.clearInterval(timer);
+          if (applyTimer != null) window.clearTimeout(applyTimer);
+          DouYinQualityLock.uninstall(preset);
         },
       ];
+    },
+    applyQualityToCurrentVideo(gearName) {
+      const menuSelector = "xg-icon.xgplayer-playclarity-setting, dy-icon.douyin-player-playclarity-setting";
+      const optionSelector = ".gear .virtual > .item, .gear .virtual .item, .gear .item";
+      let fallbackItem;
+      for (const { $el: $video } of DouYinElementUtil.getInViewVideo()) {
+        const $player = $video.closest(".xgplayer, .douyin-player, .basePlayerContainer");
+        if (!$player || $player.closest('[data-e2e="feed-live"]')) continue;
+        const $menu = $(menuSelector, $player);
+        if (!$menu) continue;
+        const $slide =
+          $player.closest('[data-e2e="feed-active-video"], [data-e2e="video-detail"], .sliderVideo') ?? $player;
+        const $item = $$(optionSelector, $menu).find(($option) => {
+          const label = ($option.textContent ?? "").replace(/\s+/g, " ").trim();
+          return (
+            label.startsWith(gearName) &&
+            !$option.matches('[disabled], [aria-disabled="true"], .disabled') &&
+            !$('.login, .loginV2, [aria-disabled="true"]', $option) &&
+            !/登录|会员专享|付费/.test(label)
+          );
+        });
+        if (!$item) continue;
+        if ($slide.matches('[data-e2e="feed-active-video"]') || !$video.paused) {
+          if (!$item.classList.contains("selected")) $item.click();
+          return true;
+        }
+        fallbackItem ??= $item;
+      }
+      if (fallbackItem) {
+        if (!fallbackItem.classList.contains("selected")) fallbackItem.click();
+        return true;
+      }
+      return false;
     },
     chooseVideoRate(rate = "1") {
       const Definition_Key = "player_playbackratio";
