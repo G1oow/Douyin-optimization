@@ -11,6 +11,16 @@ const userConfig = await GenerateUserConfig({
   gitProjectPath: "scripts-vite/抖音优化",
   monkeyOption: {
     userscript: {
+      // 命名空间（本仓库）
+      namespace: "https://github.com/G1oow/Douyin-optimization",
+      // 反馈地址
+      supportURL: "https://github.com/G1oow/Douyin-optimization/issues",
+      // 更新检查地址（main 分支的 dist/.meta.js）
+      updateURL:
+        "https://raw.githubusercontent.com/G1oow/Douyin-optimization/main/scripts-vite/%E6%8A%96%E9%9F%B3%E4%BC%98%E5%8C%96/dist/%E6%8A%96%E9%9F%B3%E4%BC%98%E5%8C%96.meta.js",
+      // 更新下载地址（main 分支的 dist/.user.js）
+      downloadURL:
+        "https://raw.githubusercontent.com/G1oow/Douyin-optimization/main/scripts-vite/%E6%8A%96%E9%9F%B3%E4%BC%98%E5%8C%96/dist/%E6%8A%96%E9%9F%B3%E4%BC%98%E5%8C%96.user.js",
       name: "抖音优化",
       // GM_xmlhttpRequest允许访问的域
       connect: ["*", "www.toutiao.com"],

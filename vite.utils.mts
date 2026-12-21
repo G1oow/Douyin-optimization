@@ -429,8 +429,8 @@ const LIB_MAP = {
     url: async () => {
       // return await viteUtils.getGreasyForkLibLatestVersionUrl(494167);
       return await viteUtils.getGitHubLibLatestVersionUrl(
-        "WhiteSevs/TamperMonkeyScript",
-        "master",
+        "G1oow/Douyin-optimization",
+        "main",
         "/lib/CoverUMD/index.js"
       );
     },
