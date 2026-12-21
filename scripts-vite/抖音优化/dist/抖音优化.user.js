@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         抖音优化
 // @namespace    https://github.com/G1oow/Douyin-optimization
-// @version      2026.12.21.14
+// @version      2026.12.21.15
 // @author       WhiteSevs
 // @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（默认最高画质、支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、自定义视频和评论区背景色、收藏音乐下载等
 // @license      GPL-3.0-only
@@ -14346,6 +14346,130 @@
     `);
     },
   };
+  function parseMetaHeader(metaText, key) {
+    const match = new RegExp(`^\\s*\\/\\/\\s*@${key}\\s+(\\S+)`, "m").exec(metaText);
+    return match ? match[1] : "";
+  }
+  function compareVersion(versionA, versionB) {
+    const versionAList = versionA.split(".").map((it) => Number.parseInt(it, 10) || 0);
+    const versionBList = versionB.split(".").map((it) => Number.parseInt(it, 10) || 0);
+    const maxLength = Math.max(versionAList.length, versionBList.length);
+    for (let index = 0; index < maxLength; index++) {
+      const valueA = versionAList[index] ?? 0;
+      const valueB = versionBList[index] ?? 0;
+      if (valueA !== valueB) return valueA - valueB;
+    }
+    return 0;
+  }
+  var ScriptUpdate = {
+    getCurrentVersion() {
+      return String(_GM_info?.script?.version || parseMetaHeader(_GM_info?.scriptMetaStr ?? "", "version"));
+    },
+    getUpdateUrl() {
+      return String(
+        _GM_info?.script?.updateURL ||
+          parseMetaHeader(_GM_info?.scriptMetaStr ?? "", "updateURL") ||
+          this.getDownloadUrl()
+      );
+    },
+    getDownloadUrl() {
+      return String(
+        _GM_info?.script?.downloadURL ||
+          parseMetaHeader(_GM_info?.scriptMetaStr ?? "", "downloadURL") ||
+          this.getUpdateUrl()
+      );
+    },
+    async checkUpdate() {
+      const currentVersion = this.getCurrentVersion();
+      const updateUrl = this.getUpdateUrl();
+      if (updateUrl === "") {
+        qmsg.default.error("检查更新失败：脚本缺少 @updateURL");
+        return;
+      }
+      const $loading = qmsg.default.loading("正在检查更新...");
+      let isSuccess = false;
+      let statusCode = 0;
+      let responseText = "";
+      try {
+        const response = await httpx.get(`${updateUrl}${updateUrl.includes("?") ? "&" : "?"}_t=${Date.now()}`, {
+          anonymous: true,
+          nocache: true,
+          timeout: 15e3,
+          allowInterceptConfig: false,
+          headers: { Accept: "*/*" },
+        });
+        isSuccess = response.isSuccess;
+        statusCode = response.statusCode;
+        responseText = response.data?.responseText ?? "";
+      } catch (error) {
+        log.error(["检查更新：请求异常", error]);
+      }
+      $loading.close();
+      if (!isSuccess) {
+        qmsg.default.error(`检查更新失败：请求失败（状态码 ${statusCode}）`);
+        return;
+      }
+      const latestVersion = parseMetaHeader(responseText, "version");
+      if (latestVersion === "") {
+        log.error(["检查更新：未能解析最新版本号", responseText]);
+        qmsg.default.error("检查更新失败：未能解析最新版本号");
+        return;
+      }
+      log.info(`检查更新：当前版本 ${currentVersion}，最新版本 ${latestVersion}`);
+      const compareResult = compareVersion(latestVersion, currentVersion);
+      if (compareResult === 0) {
+        qmsg.default.success(`当前已是最新版本：${currentVersion}`);
+        return;
+      }
+      if (compareResult < 0) {
+        qmsg.default.warning(`当前版本（${currentVersion}）高于线上版本（${latestVersion}），无需更新`);
+        return;
+      }
+      const downloadUrl = this.getDownloadUrl();
+      __pops__.confirm({
+        title: {
+          text: "发现新版本",
+          position: "center",
+        },
+        content: {
+          text: `
+          <div class="dy-script-update-info">
+            <div><span>当前版本：</span><span>${currentVersion}</span></div>
+            <div><span>最新版本：</span><span>${latestVersion}</span></div>
+          </div>`,
+          html: true,
+        },
+        btn: {
+          ok: {
+            enable: downloadUrl !== "",
+            text: "前往更新",
+            callback: () => {
+              window.open(downloadUrl, "_blank");
+            },
+          },
+          cancel: {
+            enable: true,
+            text: "关闭",
+          },
+        },
+        mask: {
+          enable: true,
+          clickEvent: { toClose: true },
+        },
+        drag: true,
+        width: PanelUISize.info.width,
+        height: PanelUISize.info.height,
+        style: `
+        .dy-script-update-info {
+          display: flex;
+          flex-direction: column;
+          gap: 8px;
+          padding: 8px 0;
+          font-size: 14px;
+        }`,
+      });
+    },
+  };
   var UIDialogCode = (config) => {
     const translateCallback = (text, translateMap) => {
       if (config && typeof config.translateCallback === "function") return config.translateCallback(text, translateMap);
@@ -14703,6 +14827,9 @@
                 titleText: "abTestConfig",
               });
             else qmsg.default.error("未获取到abTestConfig数据");
+          }),
+          UIButton("检查更新", "读取远端 meta.js 比较版本号", "检查", void 0, false, false, "primary", async () => {
+            await ScriptUpdate.checkUpdate();
           }),
           {
             text: "功能",
