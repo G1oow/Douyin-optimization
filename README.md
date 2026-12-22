@@ -251,7 +251,7 @@ return !!result?.isFilter;
 ### 构建产物与版本号
 
 - 产物位于 `scripts-vite/抖音优化/dist/`：`抖音优化.user.js`、`抖音优化.min.user.js`、`抖音优化.meta.js`、`抖音优化.min.meta.js`；本地调试产物 `*.meta.local.user.js` 已被忽略、不入库。
-- `@version` 读取仓库根 `package.json` 的 `version`，使用语义化版本（如 `1.3.0`）；发版前同步更新该字段并打对应的 `v<version>` tag。**不要手动修改 `dist/` 中的版本号**。
+- `@version` 读取仓库根 `package.json` 的 `version`，使用语义化版本（如 `1.3.1`）；发版前同步更新该字段并打对应的 `v<version>` tag。**不要手动修改 `dist/` 中的版本号**。
 - `dist/` 中的构建产物随源码一起提交，便于通过 raw / jsDelivr 直接安装。
 
 ### CI 与发版
@@ -261,11 +261,11 @@ return !!result?.isFilter;
 - 分支流程：`dev` 为日常开发分支（修改直接提交并推送），`main` 为稳定 / 发布分支；`dev` 通过 PR 合入 `main`，发版 tag 打在 `main` 上。
 
 ```bash
-git tag v1.3.0
-git push origin v1.3.0
+git tag v1.3.1
+git push origin v1.3.1
 ```
 
-tag 需指向 `main` 上的提交，否则回写 `dist` 会失败。tag 与用户脚本版本号一致，均由仓库根 `package.json` 的 `version` 决定（语义化版本，如 `v1.3.0`）。workflow 用 `GITHUB_TOKEN` 回写 `main` 的提交不会再次触发 CI。
+tag 需指向 `main` 上的提交，否则回写 `dist` 会失败。tag 与用户脚本版本号一致，均由仓库根 `package.json` 的 `version` 决定（语义化版本，如 `v1.3.1`）。workflow 用 `GITHUB_TOKEN` 回写 `main` 的提交不会再次触发 CI。
 
 ## 与上游同步
 
