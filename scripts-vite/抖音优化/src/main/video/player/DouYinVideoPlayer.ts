@@ -89,6 +89,9 @@ export const DouYinVideoPlayer = {
       ({ value }) => this.chooseQuality(value),
       ([key]) => Number(Panel.getValue(key)) !== -999
     );
+    Panel.execMenuOnce("dy-video-hideQualitySwitchToast", () => {
+      return this.hideQualitySwitchToast();
+    });
     Panel.execMenuOnce("dy-video-object-fit", (option) => {
       return this.objectFit(option.value);
     });
@@ -1520,6 +1523,104 @@ export const DouYinVideoPlayer = {
         observer?.disconnect();
       },
       waitToRemovePauseDialog.destory,
+    ];
+  },
+  /**
+   * 隐藏清晰度切换提示（清晰度已经切换至“xxx”）
+   */
+  hideQualitySwitchToast() {
+    log.info("隐藏清晰度切换提示");
+    /** 提示文案 */
+    const toastTextPattern = /清晰度(已经|已)切换至/;
+    /** 隐藏标记 */
+    const hideAttr = "data-dy-hide-quality-toast";
+    /** 提示文案的最大长度，超过说明是包含提示的其它容器 */
+    const toastTextMaxLength = 100;
+    /** 不允许合并隐藏的边界容器，避免误隐藏播放器 */
+    const boundarySelector = "video, .basePlayerContainer, .xgplayer, .douyin-player, .semi-portal";
+    /** 已标记隐藏的元素 */
+    const hiddenElementSet = new Set<Element>();
+    /**
+     * 找到实际承载提示文案的元素（避免直接隐藏 portal 等容器）
+     */
+    const findToastElement = ($el: Element): Element => {
+      let $current = $el;
+      while ($current.matches(boundarySelector)) {
+        const $child = Array.from($current.children).find(($child) => {
+          const childText = ($child.textContent ?? "").trim();
+          return childText.length <= toastTextMaxLength && toastTextPattern.test(childText);
+        });
+        if (!$child) break;
+        $current = $child;
+      }
+      return $current;
+    };
+    /**
+     * 标记并隐藏提示容器
+     * @param node 新增的节点
+     */
+    const hideToast = (node: Node | null | undefined) => {
+      if (node == null) return;
+      const $el = node.nodeType === Node.ELEMENT_NODE ? (node as Element) : node.parentElement;
+      if (!$el || !$el.isConnected) return;
+      const text = ($el.textContent ?? "").trim();
+      if (text === "" || text.length > toastTextMaxLength || !toastTextPattern.test(text)) return;
+      let $toast = findToastElement($el);
+      const toastText = ($toast.textContent ?? "").trim();
+      // 向上找到仅包含该提示文案的最外层容器
+      for (let depth = 0; depth < 5; depth++) {
+        const $parent = $toast.parentElement;
+        if (!$parent || $parent === document.body || $parent === document.documentElement) break;
+        if ($parent.matches(boundarySelector)) break;
+        if (($parent.textContent ?? "").trim() !== toastText) break;
+        $toast = $parent;
+      }
+      if ($toast.hasAttribute(hideAttr)) return;
+      $toast.setAttribute(hideAttr, "1");
+      hiddenElementSet.add($toast);
+    };
+    const observer = utils.mutationObserver(document, {
+      config: {
+        subtree: true,
+        childList: true,
+        characterData: true,
+      },
+      immediate: true,
+      callback: (mutations) => {
+        for (const mutation of mutations) {
+          if (mutation.type === "childList") {
+            mutation.addedNodes.forEach((node) => {
+              hideToast(node);
+            });
+          } else if (mutation.type === "characterData") {
+            hideToast(mutation.target);
+          }
+        }
+        // 提示容器被复用于其它文案时恢复显示
+        hiddenElementSet.forEach(($el) => {
+          if (!$el.isConnected) {
+            hiddenElementSet.delete($el);
+            return;
+          }
+          const text = ($el.textContent ?? "").trim();
+          if (!toastTextPattern.test(text)) {
+            $el.removeAttribute(hideAttr);
+            hiddenElementSet.delete($el);
+          }
+        });
+      },
+    });
+    return [
+      addStyle(/*css*/ `[${hideAttr}] {
+        display: none !important;
+      }`),
+      () => {
+        observer.disconnect();
+        hiddenElementSet.forEach(($el) => {
+          $el.removeAttribute(hideAttr);
+        });
+        hiddenElementSet.clear();
+      },
     ];
   },
   /**
