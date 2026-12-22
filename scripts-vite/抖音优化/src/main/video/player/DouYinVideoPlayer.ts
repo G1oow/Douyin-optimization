@@ -1526,12 +1526,12 @@ export const DouYinVideoPlayer = {
     ];
   },
   /**
-   * 隐藏清晰度切换提示（清晰度已经切换至“xxx”）
+   * 隐藏清晰度切换提示（清晰度已经切换至“xxx” / 正在切换到“xxx”）
    */
   hideQualitySwitchToast() {
     log.info("隐藏清晰度切换提示");
     /** 提示文案 */
-    const toastTextPattern = /清晰度(已经|已)切换至/;
+    const toastTextPattern = /清晰度(已经|已)切换至|正在切换到/;
     /** 隐藏标记 */
     const hideAttr = "data-dy-hide-quality-toast";
     /** 提示文案的最大长度，超过说明是包含提示的其它容器 */

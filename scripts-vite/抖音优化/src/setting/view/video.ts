@@ -86,7 +86,7 @@ export const PanelVideoConfig: PopsPanelContentConfig = {
                   "dy-video-hideQualitySwitchToast",
                   true,
                   void 0,
-                  "隐藏切换清晰度时页面弹出的「清晰度已经切换至“xxx”」提示"
+                  "隐藏切换清晰度时页面弹出的「清晰度已经切换至“xxx”」/「正在切换到“xxx”」提示"
                 ),
                 UISelect(
                   "沉浸模式",
