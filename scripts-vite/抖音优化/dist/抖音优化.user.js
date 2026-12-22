@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         抖音优化
 // @namespace    https://github.com/G1oow/Douyin-optimization
-// @version      1.2.0
+// @version      1.2.1
 // @author       WhiteSevs
 // @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（默认最高画质、支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、自定义视频和评论区背景色、收藏音乐下载等
 // @license      GPL-3.0-only
@@ -9941,277 +9941,816 @@
       };
     },
   };
-  var DouYinQualityPresetByClarity = {
-    20: {
+  var MANUAL_SWITCH_KEY = "MANUAL_SWITCH";
+  var VERIFY_INTERVAL_MS = 150;
+  var VERIFY_TIMEOUT_MS = 8e3;
+  var READY_RETRY_INTERVAL_MS = 300;
+  var READY_RETRY_MAX = 20;
+  var DISPLAY_RESYNC_DELAY_MS = 1e3;
+  var NATIVE_SWITCH_ATTEMPTS = 2;
+  var NATIVE_SWITCH_RETRY_DELAY_MS = 1500;
+  var QUALITY_ORDER = [-3, -2, -1, 1, 2, 3, 4];
+  var QUALITY_PRESETS = {
+    [-3]: {
+      definition: -3,
+      gearClarity: "30",
+      qualityType: 72,
+      gearName: "超清4K HDR",
+      gearType: -3,
+    },
+    [-2]: {
+      definition: -2,
       gearClarity: "20",
       qualityType: 72,
       gearName: "超清 4K",
       gearType: -2,
     },
-    10: {
+    [-1]: {
+      definition: -1,
       gearClarity: "10",
       qualityType: 7,
       gearName: "超清 2K",
       gearType: -1,
     },
-    5: {
+    [1]: {
+      definition: 1,
       gearClarity: "5",
       qualityType: 1,
       gearName: "高清 1080P",
       gearType: 1,
     },
-    4: {
+    [2]: {
+      definition: 2,
       gearClarity: "4",
       qualityType: 10,
       gearName: "高清 720P",
       gearType: 2,
     },
-    3: {
+    [3]: {
+      definition: 3,
       gearClarity: "3",
       qualityType: 20,
       gearName: "标清 540P",
       gearType: 3,
     },
-    2: {
+    [4]: {
+      definition: 4,
       gearClarity: "2",
       qualityType: 21,
       gearName: "极速",
       gearType: 4,
     },
   };
-  var DouYinClarityRealMap = {
-    2: [
-      "adapt_lower_540_2",
-      "adapt_lowest_540_2",
-      "adapt_lower_540_1",
-      "adapt_lowest_540_1",
-      "lower_540_0",
-      "normal_480_0",
-      "normal_360_0",
-      "adapt_low_540_0",
-      "low_480_0",
-      "low_360_0",
-    ],
-    3: [
-      "adapt_540_2",
-      "adapt_540_1",
-      "normal_540_0",
-      "adapt_lower_540_2",
-      "adapt_lowest_540_2",
-      "adapt_lower_540_1",
-      "adapt_lowest_540_1",
-      "lower_540_0",
-      "normal_480_0",
-      "normal_360_0",
-      "low_540_0",
-    ],
-    4: ["adapt_lowest_720_2", "adapt_lowest_720_1", "normal_720_0", "low_720_0"],
-    5: ["adapt_lowest_1080_1", "normal_1440_0", "normal_1080_0"],
-    10: ["adapt_lowest_1440_1", "adapt_lower_1440_1"],
-    20: ["adapt_lowest_4_1", "adapt_lower_4_1"],
-    30: ["adapt_lowest_hdr_4_1"],
-  };
-  var DouYinQualityLock = {
-    key: "MANUAL_SWITCH",
-    targetPreset: null,
-    effectivePreset: null,
-    storageProto: null,
-    sessionStorageRef: null,
-    originalMethods: null,
-    patchedMethods: null,
-    restoredTip: false,
-    getStorage() {
-      try {
-        return _unsafeWindow.sessionStorage;
-      } catch {
-        return null;
+  function isRecord(value) {
+    return typeof value === "object" && value !== null;
+  }
+  function isElement(value) {
+    return (
+      isRecord(value) &&
+      value["nodeType"] === 1 &&
+      typeof value["contains"] === "function" &&
+      typeof value["querySelector"] === "function"
+    );
+  }
+  function isVideoElement(value) {
+    return isElement(value) && value.tagName === "VIDEO";
+  }
+  function asNumber(value) {
+    if (typeof value === "number") return Number.isFinite(value) ? value : null;
+    if (typeof value === "string" && value.trim() !== "") {
+      const result = Number(value);
+      return Number.isFinite(result) ? result : null;
+    }
+    return null;
+  }
+  function isDouYinPlayer(value) {
+    if (!isRecord(value)) return false;
+    const hasDefinitionList = Array.isArray(value["definitionList"]);
+    const hasCurDefinition = "curDefinition" in value;
+    return (
+      ((typeof value["changeDefinition"] === "function" || typeof value["seamlessSwitch"] === "function") &&
+        (hasDefinitionList || hasCurDefinition || isRecord(value["config"]))) ||
+      (hasDefinitionList && hasCurDefinition)
+    );
+  }
+  function getPlayerVideoElement(player, fallback) {
+    const video = player.video;
+    if (isVideoElement(video)) return video;
+    const root = player.root;
+    if (isElement(root)) {
+      const videoInRoot = root.querySelector("video");
+      if (isVideoElement(videoInRoot)) return videoInRoot;
+    }
+    return fallback ?? null;
+  }
+  function playerMatchesVideo(player, $video) {
+    const playerVideo = player.video;
+    if (isElement(playerVideo)) {
+      if (playerVideo === $video) return true;
+      return playerVideo.contains($video) || $video.contains(playerVideo);
+    }
+    const root = player.root;
+    if (isElement(root)) {
+      if (root === $video) return true;
+      return root.contains($video);
+    }
+    return null;
+  }
+  function toMatchingPlayer(candidate, $video) {
+    if (!isDouYinPlayer(candidate)) return null;
+    const matches = playerMatchesVideo(candidate, $video);
+    if (matches === false) return null;
+    if (matches === true) return candidate;
+    if (typeof candidate.changeDefinition === "function" || typeof candidate.seamlessSwitch === "function")
+      return candidate;
+    return null;
+  }
+  function extractPlayerFromProps(props, $video) {
+    if (!isRecord(props)) return null;
+    const candidates = [props["player"], props["xgCase"], props["playerInstance"], props["xgplayer"], props["value"]];
+    const value = props["value"];
+    if (isRecord(value)) candidates.push(value["player"], value["xgCase"], value["playerInstance"], value["xgplayer"]);
+    for (const candidate of candidates) {
+      const player = toMatchingPlayer(candidate, $video);
+      if (player) return player;
+    }
+    return null;
+  }
+  function extractPlayerFromState(state, $video) {
+    let current = state;
+    let count = 0;
+    while (isRecord(current) && count < 20) {
+      const element = current["element"];
+      if (isRecord(element)) {
+        const player = extractPlayerFromProps(element["props"], $video);
+        if (player) return player;
       }
-    },
-    readStored() {
-      const $storage = this.sessionStorageRef ?? this.getStorage();
-      if (!$storage) return null;
-      try {
-        const originals = this.originalMethods;
-        const raw = originals ? originals.getItem.call($storage, this.key) : $storage.getItem(this.key);
-        if (!raw) return null;
-        const data = JSON.parse(raw);
-        return data && typeof data === "object" ? data : null;
-      } catch {
-        return null;
+      const hookValue = current["memoizedState"];
+      if (hookValue !== state) {
+        const player = toMatchingPlayer(hookValue, $video);
+        if (player) return player;
       }
-    },
-    resolvePreset(data) {
-      const targetPreset = this.targetPreset;
-      const clarityReal = data?.["clarityReal"];
-      if (!Array.isArray(clarityReal) || clarityReal.length === 0) return targetPreset;
-      const gearNameList = clarityReal.filter((item) => typeof item === "string");
-      if (gearNameList.length === 0) return targetPreset;
-      const isAvailable = (gearClarity) => {
-        const gearNamePatternList = DouYinClarityRealMap[gearClarity];
-        if (!gearNamePatternList) return false;
-        return gearNameList.some((gearName) => gearNamePatternList.includes(gearName));
-      };
-      if (isAvailable(targetPreset.gearClarity)) return targetPreset;
-      const availableClarityList = Object.keys(DouYinQualityPresetByClarity).filter((gearClarity) =>
-        isAvailable(gearClarity)
-      );
-      if (availableClarityList.length === 0) return targetPreset;
-      const targetClarity = Number(targetPreset.gearClarity);
-      const lowerClarityList = availableClarityList
-        .filter((gearClarity) => Number(gearClarity) < targetClarity)
-        .sort((left, right) => Number(right) - Number(left));
-      if (lowerClarityList.length > 0) return DouYinQualityPresetByClarity[lowerClarityList[0]];
-      const upperClarityList = availableClarityList
-        .filter((gearClarity) => Number(gearClarity) > targetClarity)
-        .sort((left, right) => Number(left) - Number(right));
-      if (upperClarityList.length > 0) return DouYinQualityPresetByClarity[upperClarityList[0]];
-      return targetPreset;
-    },
-    write() {
-      if (!this.targetPreset) return;
-      const $storage = this.sessionStorageRef ?? this.getStorage();
-      if (!$storage) return;
+      const next = current["next"];
+      if (!isRecord(next) || next === current) break;
+      current = next;
+      count++;
+    }
+    return null;
+  }
+  function walkFiber(start, $video) {
+    let current = start;
+    let depth = 0;
+    const seen = new Set();
+    while (current && depth < 80 && !seen.has(current)) {
+      seen.add(current);
+      const playerFromProps = extractPlayerFromProps(current.memoizedProps, $video);
+      if (playerFromProps) return playerFromProps;
+      const playerFromState = extractPlayerFromState(current.memoizedState, $video);
+      if (playerFromState) return playerFromState;
+      current = isRecord(current.return) ? current.return : null;
+      depth++;
+    }
+    return null;
+  }
+  function findPlayerByFiber($video) {
+    const elements = [$video];
+    const container = $video.closest(".xgplayer, .douyin-player, .basePlayerContainer");
+    if (container && !elements.includes(container)) elements.push(container);
+    for (const element of elements) {
+      let react;
       try {
-        const stored = this.readStored();
-        const effectivePreset = this.resolvePreset(stored);
-        this.effectivePreset = effectivePreset;
-        const payload = JSON.stringify({
-          ...(stored ?? {}),
-          ...effectivePreset,
-          done: 1,
-        });
-        const originals = this.originalMethods;
-        if (originals) originals.setItem.call($storage, this.key, payload);
-        else $storage.setItem(this.key, payload);
-      } catch {}
-    },
-    mergePreset(value) {
-      if (!this.targetPreset) return value;
-      let data = {};
-      try {
-        const parsed = value ? JSON.parse(value) : null;
-        if (parsed && typeof parsed === "object") data = parsed;
-      } catch {}
-      const stored = this.readStored();
-      const gearClarity = data["gearClarity"];
-      if (
-        !(
-          typeof gearClarity !== "string" ||
-          gearClarity === "" ||
-          gearClarity === this.targetPreset.gearClarity ||
-          gearClarity === this.effectivePreset?.gearClarity
-        )
-      )
-        return value;
-      const clarityDataSource = Array.isArray(data["clarityReal"]) ? data : stored;
-      const effectivePreset = this.resolvePreset(clarityDataSource);
-      this.effectivePreset = effectivePreset;
-      const mergedData = Object.keys(data).length > 0 ? data : (stored ?? {});
-      return JSON.stringify({
-        ...mergedData,
-        ...effectivePreset,
-        done: 1,
-      });
-    },
-    install(preset) {
-      this.targetPreset = preset;
-      this.effectivePreset = null;
-      this.sessionStorageRef = this.getStorage();
-      this.write();
-      try {
-        const $storageProto = _unsafeWindow.Storage?.prototype;
-        if (
-          !$storageProto ||
-          !this.sessionStorageRef ||
-          typeof $storageProto.getItem !== "function" ||
-          typeof $storageProto.setItem !== "function" ||
-          typeof $storageProto.clear !== "function"
-        )
-          return;
-        if (
-          this.storageProto === $storageProto &&
-          this.patchedMethods &&
-          $storageProto.getItem === this.patchedMethods.getItem &&
-          $storageProto.removeItem === this.patchedMethods.removeItem
-        )
-          return;
-        this.restoreHook();
-        const originalMethods = {
-          getItem: $storageProto.getItem,
-          setItem: $storageProto.setItem,
-          removeItem: $storageProto.removeItem,
-          clear: $storageProto.clear,
-        };
-        const lock = this;
-        const patchedGetItem = function (key) {
-          const value = originalMethods.getItem.call(this, key);
-          if (key !== lock.key || this !== lock.sessionStorageRef) return value;
-          return lock.mergePreset(value) ?? value;
-        };
-        const patchedSetItem = function (key, value) {
-          if (key !== lock.key || this !== lock.sessionStorageRef)
-            return originalMethods.setItem.call(this, key, value);
-          return originalMethods.setItem.call(this, key, lock.mergePreset(value) ?? value);
-        };
-        const patchedRemoveItem = function (key) {
-          if (key === lock.key && this === lock.sessionStorageRef) {
-            lock.write();
-            if (!lock.restoredTip) {
-              lock.restoredTip = true;
-              log.info(`页面清除了 ${lock.key}，已写回目标清晰度`);
-            }
-            return;
-          }
-          return originalMethods.removeItem.call(this, key);
-        };
-        const patchedClear = function () {
-          originalMethods.clear.call(this);
-          if (this === lock.sessionStorageRef) lock.write();
-        };
-        $storageProto.getItem = patchedGetItem;
-        $storageProto.setItem = patchedSetItem;
-        $storageProto.removeItem = patchedRemoveItem;
-        $storageProto.clear = patchedClear;
-        this.storageProto = $storageProto;
-        this.originalMethods = originalMethods;
-        this.patchedMethods = {
-          getItem: patchedGetItem,
-          setItem: patchedSetItem,
-          removeItem: patchedRemoveItem,
-          clear: patchedClear,
-        };
-      } catch {}
-    },
-    restoreHook() {
-      if (this.storageProto && this.originalMethods && this.patchedMethods) {
-        if (this.storageProto.getItem === this.patchedMethods.getItem) {
-          this.storageProto.getItem = this.originalMethods.getItem;
-          this.storageProto.setItem = this.originalMethods.setItem;
-          this.storageProto.removeItem = this.originalMethods.removeItem;
-          this.storageProto.clear = this.originalMethods.clear;
+        react = utils.getReactInstance(element);
+      } catch {
+        continue;
+      }
+      if (!react) continue;
+      const fiber = react.reactFiber;
+      if (isRecord(fiber)) {
+        const player = walkFiber(fiber, $video);
+        if (player) return player;
+      }
+      const containerFiber = react.reactContainer;
+      if (isRecord(containerFiber)) {
+        const player = walkFiber(containerFiber, $video);
+        if (player) return player;
+      }
+    }
+    return null;
+  }
+  function getWindowPlayer() {
+    try {
+      const player = _unsafeWindow.player;
+      return isDouYinPlayer(player) ? player : null;
+    } catch {
+      return null;
+    }
+  }
+  function getActivePlayer($video) {
+    const windowPlayer = getWindowPlayer();
+    if (windowPlayer && playerMatchesVideo(windowPlayer, $video) === true) return windowPlayer;
+    return findPlayerByFiber($video);
+  }
+  function getDefinitionListRaw(player) {
+    const direct = player.definitionList;
+    if (Array.isArray(direct) && direct.length > 0) return direct;
+    const config = player.config;
+    if (isRecord(config)) {
+      const definition = config["definition"];
+      if (isRecord(definition)) {
+        const list = definition["list"];
+        if (Array.isArray(list) && list.length > 0) return list;
+      }
+      const shared = config["shared"];
+      if (isRecord(shared)) {
+        const sharedDefinition = shared["definition"];
+        if (isRecord(sharedDefinition)) {
+          const list = sharedDefinition["list"];
+          if (Array.isArray(list) && list.length > 0) return list;
         }
       }
-      this.storageProto = null;
-      this.originalMethods = null;
-      this.patchedMethods = null;
-    },
-    uninstall(preset) {
-      if (this.targetPreset !== preset) return;
-      const effectivePreset = this.effectivePreset;
-      this.targetPreset = null;
-      this.effectivePreset = null;
-      this.restoreHook();
-      const $storage = this.sessionStorageRef ?? this.getStorage();
-      if (!$storage) return;
+    }
+    return Array.isArray(direct) ? direct : [];
+  }
+  function normalizeUrlList(raw) {
+    if (typeof raw === "string") {
+      const src = raw.trim();
+      return src ? [{ src }] : [];
+    }
+    if (!Array.isArray(raw)) return [];
+    const result = [];
+    for (const entry of raw) {
+      if (typeof entry === "string") {
+        const src = entry.trim();
+        if (src) result.push({ src });
+        continue;
+      }
+      if (!isRecord(entry)) continue;
+      const src =
+        typeof entry["src"] === "string" && entry["src"] !== ""
+          ? entry["src"]
+          : typeof entry["url"] === "string" && entry["url"] !== ""
+            ? entry["url"]
+            : "";
+      if (src)
+        result.push({
+          ...entry,
+          src,
+        });
+    }
+    return result;
+  }
+  function normalizeDefinitionOption(raw) {
+    if (!isRecord(raw)) return null;
+    const mediaType = typeof raw["mediaType"] === "string" ? raw["mediaType"] : void 0;
+    if (mediaType === "audio") return null;
+    if (raw["isBackup"] === true) return null;
+    const definition = asNumber(raw["definition"]);
+    if (definition == null) return null;
+    const url = normalizeUrlList(raw["url"]);
+    if (url.length === 0) return null;
+    const rawGearName = raw["gearName"];
+    const option = {
+      definition,
+      gearName: typeof rawGearName === "string" && rawGearName.trim() !== "" ? rawGearName : void 0,
+      qualityType: asNumber(raw["qualityType"]) ?? void 0,
+      bitrate: asNumber(raw["bitrate"]) ?? asNumber(raw["realBitrate"]) ?? void 0,
+      size: asNumber(raw["size"]) ?? void 0,
+      duration: asNumber(raw["duration"]) ?? void 0,
+      width: asNumber(raw["width"]) ?? void 0,
+      height: asNumber(raw["height"]) ?? void 0,
+      isH265: asNumber(raw["isH265"]) ?? void 0,
+      mediaType,
+      vid: typeof raw["vid"] === "string" ? raw["vid"] : void 0,
+      file_id: typeof raw["file_id"] === "string" ? raw["file_id"] : void 0,
+      url,
+      item: {
+        ...raw,
+        url,
+      },
+    };
+    if (option.bitrate != null) option.item["bitrate"] = option.bitrate;
+    return option;
+  }
+  function getVideoListGearNames(player) {
+    const videoList = player.videoList;
+    if (!Array.isArray(videoList) || videoList.length === 0) return null;
+    const gearNames = new Set();
+    for (const entry of videoList) {
+      if (!isRecord(entry)) continue;
+      const gearName = entry["gearName"];
+      if (typeof gearName === "string" && gearName !== "") gearNames.add(gearName);
+    }
+    return gearNames.size > 0 ? gearNames : null;
+  }
+  function getAvailableDefinitions(player) {
+    const rawList = getDefinitionListRaw(player);
+    const options = [];
+    const seenDefinitions = new Set();
+    for (const raw of rawList) {
+      const option = normalizeDefinitionOption(raw);
+      if (!option) continue;
+      if (seenDefinitions.has(option.definition)) continue;
+      seenDefinitions.add(option.definition);
+      options.push(option);
+    }
+    const videoGearNames = getVideoListGearNames(player);
+    if (videoGearNames && options.some((option) => option.gearName != null)) {
+      const filtered = options.filter((option) => option.gearName == null || videoGearNames.has(option.gearName));
+      if (filtered.length > 0) return filtered;
+    }
+    return options;
+  }
+  function resolveTarget(qualityMode, definitions) {
+    if (definitions.length === 0) return null;
+    const available = new Map();
+    for (const option of definitions)
+      if (QUALITY_ORDER.includes(option.definition) && !available.has(option.definition))
+        available.set(option.definition, option);
+    if (available.size === 0) return null;
+    const createTarget = (definition, option) => ({
+      definition,
+      option,
+      preset: QUALITY_PRESETS[definition],
+    });
+    if (qualityMode === -3) {
+      for (const definition of QUALITY_ORDER) {
+        const option = available.get(definition);
+        if (option) return createTarget(definition, option);
+      }
+      return null;
+    }
+    if (!QUALITY_PRESETS[qualityMode]) return null;
+    const targetIndex = QUALITY_ORDER.indexOf(qualityMode);
+    if (targetIndex < 0) return null;
+    const exactOption = available.get(qualityMode);
+    if (exactOption) return createTarget(qualityMode, exactOption);
+    for (let index = targetIndex + 1; index < QUALITY_ORDER.length; index++) {
+      const definition = QUALITY_ORDER[index];
+      const option = available.get(definition);
+      if (option) return createTarget(definition, option);
+    }
+    for (let index = QUALITY_ORDER.length - 1; index >= 0; index--) {
+      const definition = QUALITY_ORDER[index];
+      const option = available.get(definition);
+      if (option) return createTarget(definition, option);
+    }
+    return null;
+  }
+  function getEffectivePreset(option, preset) {
+    const qualityType = option.qualityType != null && option.qualityType > 0 ? option.qualityType : preset.qualityType;
+    return {
+      ...preset,
+      qualityType,
+    };
+  }
+  function getVideoDimensions(video) {
+    if (!video) return null;
+    if (!video.videoWidth || !video.videoHeight) return null;
+    return {
+      width: video.videoWidth,
+      height: video.videoHeight,
+    };
+  }
+  function matchesDimensions(option, video) {
+    if (option.width == null || option.height == null || option.width <= 0 || option.height <= 0) return true;
+    const dimensions = getVideoDimensions(video);
+    if (!dimensions) return false;
+    return (
+      (dimensions.width === option.width && dimensions.height === option.height) ||
+      (dimensions.width === option.height && dimensions.height === option.width)
+    );
+  }
+  function isDefinitionActive(player, option, $video) {
+    const curDefinition = player.curDefinition;
+    if ((isRecord(curDefinition) ? asNumber(curDefinition["definition"]) : null) !== option.definition) return false;
+    return matchesDimensions(option, getPlayerVideoElement(player, $video));
+  }
+  function sleep(session, ms) {
+    return new Promise((resolve) => {
+      if (session.disposed) {
+        resolve();
+        return;
+      }
+      const timerId = window.setTimeout(() => {
+        session.timers.delete(timerId);
+        resolve();
+      }, ms);
+      session.timers.set(timerId, resolve);
+    });
+  }
+  async function waitForVerified(player, $video, option, session, timeoutMs) {
+    const startTime = Date.now();
+    while (!session.disposed) {
+      if (isDefinitionActive(player, option, $video)) return true;
+      if (Date.now() - startTime >= timeoutMs) return false;
+      await sleep(session, VERIFY_INTERVAL_MS);
+    }
+    return false;
+  }
+  function setConfigUserSelect(player, gearType) {
+    try {
+      const config = player.config;
+      if (!isRecord(config)) return;
+      config["userSelectDefinition"] = gearType;
+      const shared = config["shared"];
+      if (isRecord(shared)) {
+        const sharedDefinition = shared["definition"];
+        if (isRecord(sharedDefinition)) sharedDefinition["userSelectDefinition"] = gearType;
+      }
+    } catch {}
+  }
+  function writeManualSwitch(preset) {
+    try {
+      const storage = _unsafeWindow.sessionStorage;
+      const raw = storage.getItem(MANUAL_SWITCH_KEY);
+      let stored = {};
+      if (raw)
+        try {
+          const parsed = JSON.parse(raw);
+          if (isRecord(parsed)) stored = parsed;
+        } catch {}
+      storage.setItem(
+        MANUAL_SWITCH_KEY,
+        JSON.stringify({
+          ...stored,
+          gearClarity: preset.gearClarity,
+          qualityType: preset.qualityType,
+          gearName: preset.gearName,
+          gearType: preset.gearType,
+          done: 1,
+        })
+      );
+    } catch {}
+  }
+  function isDisplaySynced(player, preset) {
+    try {
+      if (player.curClarity !== preset.gearClarity) return false;
+      const raw = _unsafeWindow.sessionStorage.getItem(MANUAL_SWITCH_KEY);
+      if (!raw) return false;
+      const stored = JSON.parse(raw);
+      if (!isRecord(stored)) return false;
+      return stored["gearClarity"] === preset.gearClarity && stored["gearType"] === preset.gearType;
+    } catch {
+      return false;
+    }
+  }
+  function syncDisplay(player, preset) {
+    try {
+      player.curClarity = preset.gearClarity;
+    } catch {}
+    setConfigUserSelect(player, preset.gearType);
+    writeManualSwitch(preset);
+    try {
+      const plugin = typeof player.getPlugin === "function" ? player.getPlugin("playclaritysettingplugin") : null;
+      if (isRecord(plugin)) {
+        const config = plugin["config"];
+        const updateConfig = plugin["updateConfig"];
+        if (isRecord(config) && isRecord(config["awemeInfo"]) && typeof updateConfig === "function")
+          updateConfig.call(plugin, { awemeInfo: { ...config["awemeInfo"] } });
+      }
+    } catch {}
+    try {
+      if (typeof player.emit === "function") {
+        player.emit("UpdateSyncText");
+        player.emit("update_sync_text");
+        player.emit("DefinitionChangeSuccess", {
+          defination: preset.gearName,
+          hack: false,
+        });
+      }
+    } catch {}
+  }
+  function scheduleDisplayResync(player, $video, option, preset, session) {
+    const timerId = window.setTimeout(() => {
+      session.timers.delete(timerId);
+      if (session.disposed) return;
+      if (!isDefinitionActive(player, option, $video)) return;
+      syncDisplay(player, preset);
+    }, DISPLAY_RESYNC_DELAY_MS);
+    session.timers.set(timerId, () => {});
+  }
+  function getConfigVid(player) {
+    const config = player.config;
+    if (isRecord(config)) {
+      if (typeof config["vid"] === "string" && config["vid"] !== "") return config["vid"];
+      const mediaInfo = config["mediaInfo"];
+      if (isRecord(mediaInfo)) {
+        const id = mediaInfo["vid"] ?? mediaInfo["id"];
+        if (typeof id === "string" && id !== "") return id;
+      }
+      const awemeInfo = config["awemeInfo"];
+      if (isRecord(awemeInfo) && typeof awemeInfo["awemeId"] === "string" && awemeInfo["awemeId"] !== "")
+        return awemeInfo["awemeId"];
+    }
+    if (isRecord(player.curDefinition)) {
+      const vid = player.curDefinition["vid"];
+      if (typeof vid === "string") return vid;
+    }
+    return "";
+  }
+  function resolveActualPreset(player, $video, definitions) {
+    const dimensions = getVideoDimensions(getPlayerVideoElement(player, $video));
+    if (dimensions) {
+      const matchedByDimension = definitions.find(
+        (option) =>
+          option.width != null &&
+          option.height != null &&
+          option.width > 0 &&
+          option.height > 0 &&
+          ((option.width === dimensions.width && option.height === dimensions.height) ||
+            (option.width === dimensions.height && option.height === dimensions.width))
+      );
+      if (matchedByDimension) {
+        const preset = QUALITY_PRESETS[matchedByDimension.definition];
+        if (preset)
+          return {
+            preset,
+            option: matchedByDimension,
+          };
+      }
+    }
+    const curDefinition = player.curDefinition;
+    const currentDefinition = isRecord(curDefinition) ? asNumber(curDefinition["definition"]) : null;
+    if (currentDefinition != null) {
+      const preset = QUALITY_PRESETS[currentDefinition];
+      if (preset)
+        return {
+          preset,
+          option: definitions.find((item) => item.definition === currentDefinition) ?? null,
+        };
+    }
+    return null;
+  }
+  function summarizeDefinitions(definitions) {
+    return definitions
+      .map((option) => {
+        const label = option.gearName ?? "unknown";
+        const size = option.width != null && option.height != null ? `${option.width}x${option.height}` : "?x?";
+        return `${option.definition}:${label}:${size}`;
+      })
+      .join(", ");
+  }
+  function summarizeCurrent(player, $video) {
+    const curDefinition = player.curDefinition;
+    const currentDefinition = isRecord(curDefinition) ? asNumber(curDefinition["definition"]) : null;
+    const currentGear =
+      isRecord(curDefinition) && typeof curDefinition["gearName"] === "string" ? curDefinition["gearName"] : "";
+    const dimensions = getVideoDimensions(getPlayerVideoElement(player, $video));
+    const dimensionText = dimensions ? `${dimensions.width}x${dimensions.height}` : "unknown";
+    return `definition=${currentDefinition ?? "?"}${currentGear ? `(${currentGear})` : ""} video=${dimensionText}`;
+  }
+  function getNativeSwitchItem(player, option) {
+    const candidateLists = [];
+    const config = player.config;
+    if (isRecord(config)) {
+      const definition = config["definition"];
+      if (isRecord(definition)) candidateLists.push(definition["list"]);
+      const shared = config["shared"];
+      if (isRecord(shared)) {
+        const sharedDefinition = shared["definition"];
+        if (isRecord(sharedDefinition)) candidateLists.push(sharedDefinition["list"]);
+      }
+    }
+    candidateLists.push(player.definitionList);
+    for (const list of candidateLists) {
+      if (!Array.isArray(list)) continue;
+      for (const entry of list) {
+        if (!isRecord(entry)) continue;
+        if (asNumber(entry["definition"]) !== option.definition) continue;
+        if (entry["mediaType"] === "audio" || entry["isBackup"] === true) continue;
+        if (normalizeUrlList(entry["url"]).length === 0) continue;
+        return { ...entry };
+      }
+    }
+    return option.item;
+  }
+  async function switchTo(player, $video, target, definitions, options, session) {
+    const option = target.option;
+    const preset = getEffectivePreset(option, target.preset);
+    if (isDefinitionActive(player, option, $video)) {
+      syncDisplay(player, preset);
+      return true;
+    }
+    const invokeNativeSwitch = () => {
+      if (typeof player.changeDefinition === "function")
+        try {
+          setConfigUserSelect(player, preset.gearType);
+          player.changeDefinition(getNativeSwitchItem(player, option), player.curDefinition);
+          return true;
+        } catch (error) {
+          log.warn("调用播放器 changeDefinition 失败", error);
+          return false;
+        }
+      if (typeof player.seamlessSwitch === "function")
+        try {
+          setConfigUserSelect(player, preset.gearType);
+          player.seamlessSwitch({
+            url: void 0,
+            urlList: option.url,
+            mediaInfo: {
+              size: option.size,
+              bitrate: option.bitrate,
+              duration: option.duration,
+              id: option.vid ?? getConfigVid(player),
+              file_id: option.file_id,
+            },
+          });
+          try {
+            player.curDefinition = option.item;
+          } catch {}
+          return true;
+        } catch (error) {
+          log.warn("调用播放器 seamlessSwitch 失败", error);
+          return false;
+        }
+      return false;
+    };
+    for (let attempt = 0; attempt < NATIVE_SWITCH_ATTEMPTS && !session.disposed; attempt++) {
+      if (attempt > 0) {
+        await sleep(session, NATIVE_SWITCH_RETRY_DELAY_MS);
+        if (session.disposed) return false;
+      }
+      if (!invokeNativeSwitch()) break;
+      if (await waitForVerified(player, $video, option, session, VERIFY_TIMEOUT_MS)) {
+        syncDisplay(player, preset);
+        log.info(`已切换视频清晰度到 ${preset.gearName}（definition=${option.definition}）`);
+        return true;
+      }
+      if (session.disposed) return false;
+    }
+    if (options.clickFallback) {
+      let clicked = false;
       try {
-        const current = this.readStored();
-        const isApplied = [preset, effectivePreset]
-          .filter((item) => item != null)
-          .some(
-            (item) => current && current["gearClarity"] === item.gearClarity && current["gearType"] === item.gearType
-          );
-        if (current && isApplied) $storage.removeItem(this.key);
-      } catch {}
+        clicked = options.clickFallback(preset.gearName);
+      } catch (error) {
+        log.warn("清晰度菜单点击兜底失败", error);
+      }
+      if (clicked) {
+        if (await waitForVerified(player, $video, option, session, VERIFY_TIMEOUT_MS)) {
+          syncDisplay(player, preset);
+          log.info(`已通过清晰度菜单切换到 ${preset.gearName}（definition=${option.definition}）`);
+          return true;
+        }
+      }
+    }
+    if (session.disposed) return false;
+    log.warn(
+      `切换视频清晰度失败：目标 ${preset.gearName}(definition=${option.definition})，可用档位 [${summarizeDefinitions(definitions)}]，当前 ${summarizeCurrent(player, $video)}`
+    );
+    const actual = resolveActualPreset(player, $video, definitions);
+    if (actual) {
+      if (actual.option)
+        try {
+          player.curDefinition = actual.option.item;
+        } catch {}
+      syncDisplay(player, actual.preset);
+    }
+    return false;
+  }
+  var DouYinVideoQuality = {
+    $data: { activeCleanup: null },
+    apply(mode, options = {}) {
+      const qualityMode = Number(mode);
+      if (!QUALITY_PRESETS[qualityMode]) return () => {};
+      const self = this;
+      if (self.$data.activeCleanup) self.$data.activeCleanup();
+      const session = {
+        disposed: false,
+        timers: new Map(),
+      };
+      const state = {
+        lastVideoEl: null,
+        lastVid: "",
+        doneKey: "",
+        failedKey: "",
+        displayResyncKey: "",
+        retryCount: 0,
+        retryTimerId: null,
+        running: false,
+        pending: false,
+      };
+      const mediaEvents = ["loadedmetadata", "playing", "loadeddata", "durationchange"];
+      const trigger = (resetRetry) => {
+        if (session.disposed) return;
+        if (resetRetry) state.retryCount = 0;
+        state.pending = true;
+        if (!state.running) processPending();
+      };
+      const scheduleRetry = () => {
+        if (session.disposed || state.retryTimerId != null || state.retryCount >= READY_RETRY_MAX) return;
+        state.retryCount++;
+        const timerId = window.setTimeout(() => {
+          state.retryTimerId = null;
+          session.timers.delete(timerId);
+          if (session.disposed) return;
+          state.pending = true;
+          if (!state.running) processPending();
+        }, READY_RETRY_INTERVAL_MS);
+        state.retryTimerId = timerId;
+        session.timers.set(timerId, () => {
+          state.retryTimerId = null;
+          state.pending = false;
+        });
+      };
+      const onMediaEvent = (event) => {
+        if (!isVideoElement(event.target)) return;
+        trigger(true);
+      };
+      const findCurrentVideoPlayer = () => {
+        for (const { $el: $video } of DouYinElementUtil.getInViewVideo()) {
+          if ($video.closest('[data-e2e="feed-live"]')) continue;
+          const player = getActivePlayer($video);
+          if (!player) continue;
+          const definitions = getAvailableDefinitions(player);
+          if (definitions.length === 0) continue;
+          return {
+            $video,
+            player,
+            definitions,
+          };
+        }
+        return null;
+      };
+      const processPending = async () => {
+        if (session.disposed || state.running) return;
+        state.running = true;
+        try {
+          while (!session.disposed && state.pending) {
+            state.pending = false;
+            const found = findCurrentVideoPlayer();
+            if (!found) {
+              scheduleRetry();
+              continue;
+            }
+            state.retryCount = 0;
+            const { $video, player, definitions } = found;
+            const vid = getConfigVid(player);
+            if (state.lastVideoEl !== $video || state.lastVid !== vid) {
+              state.lastVideoEl = $video;
+              state.lastVid = vid;
+              state.doneKey = "";
+              state.failedKey = "";
+              state.displayResyncKey = "";
+              state.retryCount = 0;
+            }
+            const target = resolveTarget(qualityMode, definitions);
+            if (!target) {
+              scheduleRetry();
+              continue;
+            }
+            const targetKey = `${vid}|${qualityMode}|${target.definition}`;
+            if (state.doneKey === targetKey) {
+              const preset = getEffectivePreset(target.option, target.preset);
+              if (isDefinitionActive(player, target.option, $video)) {
+                if (!isDisplaySynced(player, preset)) syncDisplay(player, preset);
+              } else {
+                const actual = resolveActualPreset(player, $video, definitions);
+                if (actual) {
+                  const actualPreset = actual.option ? getEffectivePreset(actual.option, actual.preset) : actual.preset;
+                  if (!isDisplaySynced(player, actualPreset)) syncDisplay(player, actualPreset);
+                }
+              }
+              continue;
+            }
+            if (state.failedKey === targetKey) continue;
+            const success = await switchTo(player, $video, target, definitions, options, session);
+            if (session.disposed) return;
+            if (success) {
+              state.doneKey = targetKey;
+              state.failedKey = "";
+              if (state.displayResyncKey !== targetKey) {
+                state.displayResyncKey = targetKey;
+                scheduleDisplayResync(
+                  player,
+                  $video,
+                  target.option,
+                  getEffectivePreset(target.option, target.preset),
+                  session
+                );
+              }
+            } else state.failedKey = targetKey;
+          }
+        } finally {
+          state.running = false;
+        }
+      };
+      for (const eventName of mediaEvents) document.addEventListener(eventName, onMediaEvent, true);
+      const cleanup = () => {
+        if (session.disposed) return;
+        session.disposed = true;
+        for (const eventName of mediaEvents) document.removeEventListener(eventName, onMediaEvent, true);
+        for (const [timerId, cancel] of [...session.timers]) {
+          window.clearTimeout(timerId);
+          cancel();
+        }
+        session.timers.clear();
+        state.retryTimerId = null;
+        state.pending = false;
+        if (self.$data.activeCleanup === cleanup) self.$data.activeCleanup = null;
+      };
+      self.$data.activeCleanup = cleanup;
+      trigger(true);
+      return cleanup;
     },
   };
   var DouYinVideoPlayer = {
@@ -10453,36 +10992,11 @@
     },
     chooseQuality(mode) {
       const qualityMode = Number(mode);
-      const preset = {
-        [-3]: DouYinQualityPresetByClarity["20"],
-        [-2]: DouYinQualityPresetByClarity["20"],
-        [-1]: DouYinQualityPresetByClarity["10"],
-        [0]: {
-          gearClarity: "0",
-          qualityType: 0,
-          gearName: "智能",
-          gearType: 0,
-        },
-        [1]: DouYinQualityPresetByClarity["5"],
-        [2]: DouYinQualityPresetByClarity["4"],
-        [3]: DouYinQualityPresetByClarity["3"],
-        [4]: DouYinQualityPresetByClarity["2"],
-      }[qualityMode];
-      if (!preset) return;
-      DouYinQualityLock.install(preset);
-      let applyTimer;
-      let applyCount = 0;
-      const applyToCurrentVideo = () => {
-        applyTimer = void 0;
-        if (this.applyQualityToCurrentVideo(preset.gearName)) return;
-        if (applyCount++ < 20) applyTimer = window.setTimeout(applyToCurrentVideo, 300);
-      };
-      applyToCurrentVideo();
+      if (qualityMode === 0 || qualityMode === -999) return [];
       return [
-        () => {
-          if (applyTimer != null) window.clearTimeout(applyTimer);
-          DouYinQualityLock.uninstall(preset);
-        },
+        DouYinVideoQuality.apply(qualityMode, {
+          clickFallback: (gearName) => this.applyQualityToCurrentVideo(gearName),
+        }),
       ];
     },
     applyQualityToCurrentVideo(gearName) {
