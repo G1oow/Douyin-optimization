@@ -70,7 +70,7 @@ pnpm install
 
 ## 4. 版本号与产物
 
-- `@version` 取自仓库根 `package.json` 的 `version`（语义化版本，如 `1.2.0`）。发版前同步更新该字段并打对应 tag `v<version>`；不要再使用时间版本号。**不要手改 `dist/` 里的版本号**，也不要在源码里硬编码版本。
+- `@version` 取自仓库根 `package.json` 的 `version`（语义化版本，如 `1.2.1`）。发版前同步更新该字段并打对应 tag `v<version>`；不要再使用时间版本号。**不要手改 `dist/` 里的版本号**，也不要在源码里硬编码版本。
 - 产物：`dist/抖音优化.user.js`、`抖音优化.min.user.js`、`抖音优化.meta.js`、`抖音优化.min.meta.js`、`*.meta.local.user.js`（本地调试用，已被 `.gitignore` 忽略）。
 - 构建日志里出现 `git path not exists 'scripts-vite/抖音优化/dist/...'` 属正常（首次构建或该版本尚未入库时）。
 - 本仓库**提交 `dist/`**（与上游该脚本一致），便于直接通过 raw/jsDelivr 安装。
@@ -154,12 +154,12 @@ git diff FETCH_HEAD -- scripts-vite/抖音优化
 发版流程：
 
 ```bash
-git tag v1.2.0
-git push origin v1.2.0
+git tag v1.2.1
+git push origin v1.2.1
 ```
 
 - 发版前先把 `dev` 通过 PR 合入 `main`（禁止从 `dev` 直推 `main`）；`release.yml` 只接受位于 `main` 上的 tag，并只把 `dist/` 回写到 `main`。
-- tag 与用户脚本版本号一致，均为仓库根 `package.json` 的 `version`（语义化版本，如 `v1.2.0`）。发版前先更新 `package.json` 的 `version`，并打相同的 tag；`release.yml` 会从构建产物的 `@version` 读取该值。
+- tag 与用户脚本版本号一致，均为仓库根 `package.json` 的 `version`（语义化版本，如 `v1.2.1`）。发版前先更新 `package.json` 的 `version`，并打相同的 tag；`release.yml` 会从构建产物的 `@version` 读取该值。
 - Release 附件：`抖音优化.user.js`、`抖音优化.min.user.js`、`抖音优化.meta.js`、`抖音优化.min.meta.js`；同时产物会作为 `dist/` 提交进 `main`，raw/jsDelivr 安装链路保持可用。
 - 由 `GITHUB_TOKEN` 推送的回写提交**不会**再触发 CI（GitHub 限制），因此回写后无需等待校验。
 - 两个工作流都先执行 `git config --global core.autocrlf true`：`.oxfmtrc.jsonc` 要求 `endOfLine: crlf`，而仓库索引里存的是 LF，不设该配置会导致 Linux runner 上格式检查/回写出现整文件差异。
