@@ -81,6 +81,13 @@ export const PanelVideoConfig: PopsPanelContentConfig = {
                   void 0,
                   "(不一定生效)显示超清2k、超清4k的画质选项，但是可能会造成卡顿"
                 ),
+                UISwitch(
+                  "隐藏清晰度切换提示",
+                  "dy-video-hideQualitySwitchToast",
+                  true,
+                  void 0,
+                  "隐藏切换清晰度时页面弹出的「清晰度已经切换至“xxx”」提示"
+                ),
                 UISelect(
                   "沉浸模式",
                   "fullScreen",
