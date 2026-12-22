@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         抖音优化
 // @namespace    https://github.com/G1oow/Douyin-optimization
-// @version      1.2.1
+// @version      1.3.0
 // @author       WhiteSevs
 // @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（默认最高画质、支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、自定义视频和评论区背景色、收藏音乐下载等
 // @license      GPL-3.0-only
@@ -10807,6 +10807,9 @@
         ({ value }) => this.chooseQuality(value),
         ([key]) => Number(Panel.getValue(key)) !== -999
       );
+      Panel.execMenuOnce("dy-video-hideQualitySwitchToast", () => {
+        return this.hideQualitySwitchToast();
+      });
       Panel.execMenuOnce("dy-video-object-fit", (option) => {
         return this.objectFit(option.value);
       });
@@ -11880,6 +11883,84 @@
           observer?.disconnect();
         },
         waitToRemovePauseDialog.destory,
+      ];
+    },
+    hideQualitySwitchToast() {
+      log.info("隐藏清晰度切换提示");
+      const toastTextPattern = /清晰度(已经|已)切换至/;
+      const hideAttr = "data-dy-hide-quality-toast";
+      const toastTextMaxLength = 100;
+      const boundarySelector = "video, .basePlayerContainer, .xgplayer, .douyin-player, .semi-portal";
+      const hiddenElementSet = new Set();
+      const findToastElement = ($el) => {
+        let $current = $el;
+        while ($current.matches(boundarySelector)) {
+          const $child = Array.from($current.children).find(($child) => {
+            const childText = ($child.textContent ?? "").trim();
+            return childText.length <= toastTextMaxLength && toastTextPattern.test(childText);
+          });
+          if (!$child) break;
+          $current = $child;
+        }
+        return $current;
+      };
+      const hideToast = (node) => {
+        if (node == null) return;
+        const $el = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
+        if (!$el || !$el.isConnected) return;
+        const text = ($el.textContent ?? "").trim();
+        if (text === "" || text.length > toastTextMaxLength || !toastTextPattern.test(text)) return;
+        let $toast = findToastElement($el);
+        const toastText = ($toast.textContent ?? "").trim();
+        for (let depth = 0; depth < 5; depth++) {
+          const $parent = $toast.parentElement;
+          if (!$parent || $parent === document.body || $parent === document.documentElement) break;
+          if ($parent.matches(boundarySelector)) break;
+          if (($parent.textContent ?? "").trim() !== toastText) break;
+          $toast = $parent;
+        }
+        if ($toast.hasAttribute(hideAttr)) return;
+        $toast.setAttribute(hideAttr, "1");
+        hiddenElementSet.add($toast);
+      };
+      const observer = utils.mutationObserver(document, {
+        config: {
+          subtree: true,
+          childList: true,
+          characterData: true,
+        },
+        immediate: true,
+        callback: (mutations) => {
+          for (const mutation of mutations)
+            if (mutation.type === "childList")
+              mutation.addedNodes.forEach((node) => {
+                hideToast(node);
+              });
+            else if (mutation.type === "characterData") hideToast(mutation.target);
+          hiddenElementSet.forEach(($el) => {
+            if (!$el.isConnected) {
+              hiddenElementSet.delete($el);
+              return;
+            }
+            const text = ($el.textContent ?? "").trim();
+            if (!toastTextPattern.test(text)) {
+              $el.removeAttribute(hideAttr);
+              hiddenElementSet.delete($el);
+            }
+          });
+        },
+      });
+      return [
+        addStyle(`[${hideAttr}] {
+        display: none !important;
+      }`),
+        () => {
+          observer.disconnect();
+          hiddenElementSet.forEach(($el) => {
+            $el.removeAttribute(hideAttr);
+          });
+          hiddenElementSet.clear();
+        },
       ];
     },
     removeStyleBottom() {
@@ -15690,6 +15771,13 @@
                     true,
                     void 0,
                     "(不一定生效)显示超清2k、超清4k的画质选项，但是可能会造成卡顿"
+                  ),
+                  UISwitch(
+                    "隐藏清晰度切换提示",
+                    "dy-video-hideQualitySwitchToast",
+                    true,
+                    void 0,
+                    "隐藏切换清晰度时页面弹出的「清晰度已经切换至“xxx”」提示"
                   ),
                   UISelect(
                     "沉浸模式",
