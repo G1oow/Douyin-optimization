@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         抖音优化
 // @namespace    https://github.com/G1oow/Douyin-optimization
-// @version      1.3.0
+// @version      1.3.1
 // @author       WhiteSevs
 // @description  视频过滤，包括广告、直播或自定义规则，屏蔽登录弹窗、自定义视频清晰度（默认最高画质、支持自动降档）、禁止自动播放、自动进入全屏、双击进入全屏、屏蔽弹幕和礼物特效、自定义视频和评论区背景色、收藏音乐下载等
 // @license      GPL-3.0-only
@@ -11887,7 +11887,7 @@
     },
     hideQualitySwitchToast() {
       log.info("隐藏清晰度切换提示");
-      const toastTextPattern = /清晰度(已经|已)切换至/;
+      const toastTextPattern = /清晰度(已经|已)切换至|正在切换到/;
       const hideAttr = "data-dy-hide-quality-toast";
       const toastTextMaxLength = 100;
       const boundarySelector = "video, .basePlayerContainer, .xgplayer, .douyin-player, .semi-portal";
@@ -15777,7 +15777,7 @@
                     "dy-video-hideQualitySwitchToast",
                     true,
                     void 0,
-                    "隐藏切换清晰度时页面弹出的「清晰度已经切换至“xxx”」提示"
+                    "隐藏切换清晰度时页面弹出的「清晰度已经切换至“xxx”」/「正在切换到“xxx”」提示"
                   ),
                   UISelect(
                     "沉浸模式",
